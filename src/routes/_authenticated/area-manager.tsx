@@ -6,6 +6,7 @@ import {
   Bug,
   Car,
   Check,
+  CheckCheck,
   AlertTriangle,
   ClipboardList,
   FileText,
@@ -31,6 +32,8 @@ import {
 import {
   aprovarPendencia,
   areaLabel,
+  CONCLUIDO_DIRETO,
+  marcarPendenciaEncaminhada,
   atualizarPendencia,
   excluirPendencia,
   enviarParaStandby,
@@ -503,11 +506,13 @@ function PendCard({
   isCoordinatorPlus,
   meuUsername,
   onAprovar,
+  onConcluir,
   onReprovar,
   onExcluir,
   onStandby,
   onVoltar,
   aprovando,
+  concluindo,
   reprovando,
   excluindo,
   movendo,
@@ -517,11 +522,13 @@ function PendCard({
   isCoordinatorPlus: boolean;
   meuUsername: string;
   onAprovar: (p: PendenciaArea) => void;
+  onConcluir: (p: PendenciaArea) => void;
   onReprovar: (id: string) => void;
   onExcluir: (id: string) => void;
   onStandby: (id: string) => void;
   onVoltar: (id: string) => void;
   aprovando: boolean;
+  concluindo: boolean;
   reprovando: boolean;
   excluindo: boolean;
   movendo: boolean;
@@ -560,6 +567,12 @@ function PendCard({
         <span className="hc-selo capitalize">
           {p.prioridade}
         </span>
+
+        {p.encaminhadoPara === CONCLUIDO_DIRETO && (
+          <span className="hc-selo !text-emerald-300" title="Feito direto, sem passar pelo Desenvolvimento">
+            <CheckCheck className="size-3" /> Concluído e feito
+          </span>
+        )}
 
         {faltaInfo && (
           <span className="hc-estado">
@@ -689,6 +702,16 @@ function PendCard({
             className="flex h-[30px] items-center gap-1.5 rounded-full bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <Check className="size-3.5" /> Aprovar → Desenvolvimento
+          </button>
+          <button
+            onClick={() => {
+              if (window.confirm(`Marcar “${p.titulo}” como concluído e feito? Ela não vai para o Desenvolvimento.`)) onConcluir(p);
+            }}
+            disabled={concluindo}
+            title="Já foi feito direto, sem passar pelo Desenvolvimento"
+            className="flex h-[30px] items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 text-[11.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-white disabled:opacity-50"
+          >
+            <CheckCheck className="size-3.5" /> Concluído e feito
           </button>
           <button
             onClick={() => onReprovar(p.id)}
@@ -825,6 +848,19 @@ function usePendenciaActions(isCoordinatorPlus: boolean) {
     onError: (e) => toast.error(e.message),
   });
 
+  const concluirMutation = useMutation({
+    mutationFn: async (p: PendenciaArea) => {
+      if (!isCoordinatorPlus) throw new Error("Só Coordinator+ pode concluir.");
+      const quem = await getCurrentUsername();
+      await marcarPendenciaEncaminhada(p, quem, CONCLUIDO_DIRETO);
+    },
+    onSuccess: () => {
+      toast.success("Marcada como concluída e feita.");
+      invalidate();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const reprovarMutation = useMutation({
     mutationFn: async (id: string) => {
       const quem = await getCurrentUsername();
@@ -871,11 +907,13 @@ function usePendenciaActions(isCoordinatorPlus: boolean) {
     isCoordinatorPlus,
     meuUsername: meuUsername ?? "",
     onAprovar: (p: PendenciaArea) => aprovarMutation.mutate(p),
+    onConcluir: (p: PendenciaArea) => concluirMutation.mutate(p),
     onReprovar: (id: string) => reprovarMutation.mutate(id),
     onExcluir: (id: string) => excluirMutation.mutate(id),
     onStandby: (id: string) => standbyMutation.mutate(id),
     onVoltar: (id: string) => voltarMutation.mutate(id),
     aprovando: aprovarMutation.isPending,
+    concluindo: concluirMutation.isPending,
     reprovando: reprovarMutation.isPending,
     excluindo: excluirMutation.isPending,
     movendo: standbyMutation.isPending || voltarMutation.isPending,

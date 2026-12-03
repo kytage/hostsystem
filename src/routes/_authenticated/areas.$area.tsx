@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, Crown, ExternalLink, Loader2, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Crown, ExternalLink, ImageIcon, ImagePlus, Loader2, MessageSquare, Paperclip, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { RichText } from "@/components/rich-text";
 import { DEFAULT_AVATAR_URL } from "@/lib/avatar";
-import { criarSolicitacaoArea, excluirPendencia, type PendenciaArea } from "@/lib/area-manager";
+import { CONCLUIDO_DIRETO, criarSolicitacaoArea, excluirPendencia, type PendenciaArea } from "@/lib/area-manager";
 import { getCurrentUsername } from "@/lib/kanban";
 import { isCoordinatorPlus, useMyAreas, useMyRole, type AreaKey } from "@/lib/permissions";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -22,6 +22,12 @@ import {
   useAreasDados,
 } from "@/components/areas/use-areas-dados";
 import { EditorTexto } from "@/components/editor-texto";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { fileImageToDataUrl, nomeImagemColada } from "@/lib/clipboard-image";
+
+type Anexo = { nome: string; url: string };
+const MAX_IMAGENS = 6;
+const ehImagem = (a: Anexo) => a.url.startsWith("data:image/") || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.url);
 
 export const Route = createFileRoute("/_authenticated/areas/$area")({
   head: () => ({ meta: [{ title: "Área — HOST" }] }),
@@ -234,7 +240,45 @@ function NovaPendencia({ area, eu }: { area: string; eu: string }) {
   const [descricao, setDescricao] = useState("");
   const [prio, setPrio] = useState("media");
   const [foco, setFoco] = useState(false);
-  const aberto = foco || titulo.length > 0;
+  const [imagens, setImagens] = useState<Anexo[]>([]);
+  const [lendo, setLendo] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const aberto = foco || titulo.length > 0 || imagens.length > 0;
+
+  const adicionarArquivos = async (files: File[]) => {
+    const fotos = files.filter((f) => f.type.startsWith("image/"));
+    if (!fotos.length) return;
+    const vagas = MAX_IMAGENS - imagens.length;
+    if (vagas <= 0) {
+      toast.error(`No máximo ${MAX_IMAGENS} imagens por pendência.`);
+      return;
+    }
+    if (fotos.length > vagas) toast.error(`No máximo ${MAX_IMAGENS} imagens por pendência.`);
+    setLendo(true);
+    try {
+      const novas: Anexo[] = [];
+      for (const f of fotos.slice(0, vagas)) {
+        const url = await fileImageToDataUrl(f, 1600);
+        if (url) novas.push({ nome: f.name && f.name !== "image.png" ? f.name : nomeImagemColada(), url });
+      }
+      setImagens((atual) => [...atual, ...novas].slice(0, MAX_IMAGENS));
+    } catch {
+      toast.error("Não foi possível ler a imagem.");
+    } finally {
+      setLendo(false);
+    }
+  };
+
+  // Ctrl+V com print em qualquer campo do formulário vira imagem anexada
+  const colar = (e: ClipboardEvent<HTMLElement>) => {
+    const files = Array.from(e.clipboardData.items)
+      .filter((i) => i.kind === "file" && i.type.startsWith("image/"))
+      .map((i) => i.getAsFile())
+      .filter((f): f is File => !!f);
+    if (!files.length) return;
+    e.preventDefault();
+    void adicionarArquivos(files);
+  };
 
   const criar = useMutation({
     mutationFn: () =>
@@ -245,23 +289,26 @@ function NovaPendencia({ area, eu }: { area: string; eu: string }) {
         area: area as AreaKey,
         tipo: "solicitacao",
         criadoPor: eu,
+        anexos: imagens,
       }),
     onSuccess: () => {
       playSfx("add");
       setTitulo("");
       setDescricao("");
       setPrio("media");
+      setImagens([]);
       void qc.invalidateQueries({ queryKey: ["pendencias-area"] });
     },
     onError: () => toast.error("Não foi possível adicionar a pendência."),
   });
   const enviar = () => {
-    if (titulo.trim() && eu && !criar.isPending) criar.mutate();
+    if (titulo.trim() && eu && !criar.isPending && !lendo) criar.mutate();
   };
 
   return (
     <div
       className="glass hc p-2"
+      onPaste={colar}
       onFocus={() => setFoco(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFoco(false);
@@ -274,7 +321,7 @@ function NovaPendencia({ area, eu }: { area: string; eu: string }) {
           onChange={(e) => setTitulo(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && enviar()}
           maxLength={160}
-          placeholder="O que precisa ser feito nesta área?"
+          placeholder="O que precisa ser feito nesta área? (Ctrl+V cola print)"
           aria-label="Título da nova pendência"
           className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-3"
         />
@@ -291,7 +338,25 @@ function NovaPendencia({ area, eu }: { area: string; eu: string }) {
               aria-label="Detalhes da pendência"
               className="hc-dentro w-full resize-none px-3 py-2 text-sm outline-none placeholder:text-ink-3"
             />
-            <div className="flex items-center gap-2">
+            {imagens.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {imagens.map((img, i) => (
+                  <div key={`${i}-${img.nome}`} className="group relative size-16 overflow-hidden rounded-xl border border-white/10">
+                    <img src={img.url} alt={img.nome} className="size-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setImagens((a) => a.filter((_, j) => j !== i))}
+                      aria-label={`Remover ${img.nome}`}
+                      title="Remover imagem"
+                      className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-black/70 text-white opacity-90 transition hover:bg-destructive"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
               <div className="segmentos" role="group" aria-label="Prioridade">
                 {PRIORIDADES.map((p) => (
                   <button
@@ -305,10 +370,31 @@ function NovaPendencia({ area, eu }: { area: string; eu: string }) {
                   </button>
                 ))}
               </div>
+              <input
+                ref={arquivo}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  void adicionarArquivos(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => arquivo.current?.click()}
+                disabled={lendo || imagens.length >= MAX_IMAGENS}
+                className="hc-pilula disabled:opacity-40"
+                title="Adicionar imagens (ou cole um print com Ctrl+V)"
+              >
+                {lendo ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />}
+                Imagem{imagens.length ? ` (${imagens.length})` : ""}
+              </button>
               <button
                 type="button"
                 onClick={enviar}
-                disabled={!titulo.trim() || criar.isPending}
+                disabled={!titulo.trim() || criar.isPending || lendo}
                 className="ml-auto flex h-9 items-center rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
               >
                 Adicionar
@@ -333,6 +419,9 @@ function PendenciaItem({
 }) {
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
+  const [ampliada, setAmpliada] = useState<Anexo | null>(null);
+  const imagens = p.anexos.filter(ehImagem);
+  const outros = p.anexos.filter((a) => !ehImagem(a));
   const pr = prioridade(p.prioridade);
   const temObs = !!p.obsCoordenacao && !p.obsResolvida;
   const excluir = useMutation({
@@ -354,6 +443,11 @@ function PendenciaItem({
             {p.criadoPor || "—"} · {haQuanto(p.createdAt)}
           </span>
         </span>
+        {imagens.length > 0 && (
+          <span className="flex shrink-0 items-center gap-1 text-[11px] text-ink-3" title={`${imagens.length} imagem(ns)`}>
+            <ImageIcon className="size-3.5" /> {imagens.length}
+          </span>
+        )}
         {temObs && <MessageSquare className="size-3.5 shrink-0 text-primary" aria-label="Coordenação pediu informações" />}
         <ChevronDown className={cn("size-4 shrink-0 text-ink-3 transition-transform duration-200", aberto && "rotate-180")} />
       </button>
@@ -365,12 +459,40 @@ function PendenciaItem({
             ) : (
               <p className="text-xs text-ink-3">Sem detalhes.</p>
             )}
+            {imagens.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {imagens.map((img, i) => (
+                  <button
+                    key={`${i}-${img.nome}`}
+                    type="button"
+                    onClick={() => setAmpliada(img)}
+                    title="Ver imagem"
+                    className="aspect-video overflow-hidden rounded-xl border border-white/10 transition hover:border-white/30"
+                  >
+                    <img src={img.url} alt={img.nome} loading="lazy" className="size-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {outros.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {outros.map((a) => (
+                  <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="hc-selo !text-foreground hover:!bg-white/[0.09]">
+                    <Paperclip className="size-3" /> {a.nome}
+                  </a>
+                ))}
+              </div>
+            )}
             {temObs && (
               <p className="hc-dentro px-3 py-2 text-xs text-foreground">
                 <b>{p.obsPor || "Coordenação"}:</b> {p.obsCoordenacao}
               </p>
             )}
-            {p.encaminhadoPara && (
+            {p.encaminhadoPara === CONCLUIDO_DIRETO ? (
+              <p className="text-xs text-emerald-300">
+                Concluída e feita{p.aprovadoPor ? ` por ${p.aprovadoPor}` : ""}, sem passar pelo Desenvolvimento.
+              </p>
+            ) : p.encaminhadoPara && (
               <p className="text-xs text-ink-3">
                 Encaminhada para <span className="text-foreground">{p.encaminhadoPara}</span>
                 {p.aprovadoPor ? ` por ${p.aprovadoPor}` : ""}.
@@ -393,6 +515,12 @@ function PendenciaItem({
           </div>
         </div>
       </div>
+      <Dialog open={!!ampliada} onOpenChange={(o) => !o && setAmpliada(null)}>
+        <DialogContent className="max-w-5xl p-3">
+          <DialogTitle className="sr-only">{ampliada?.nome ?? "Imagem"}</DialogTitle>
+          {ampliada && <img src={ampliada.url} alt={ampliada.nome} className="max-h-[80vh] w-full rounded-xl object-contain" />}
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }

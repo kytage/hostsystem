@@ -58,6 +58,9 @@ export function areaLabel(area: string): string {
 
 // ---------- Solicitações de área (pendencias) ----------
 
+/** Destino gravado quando a coordenação marca que já foi feito direto, sem ir para o Desenvolvimento. */
+export const CONCLUIDO_DIRETO = "Concluído e feito";
+
 type PendRow = {
   id: string;
   title: string;
@@ -220,7 +223,11 @@ export async function marcarPendenciaEncaminhada(
       observacao: `Pendência de ${p.criadoPor || "área"} (${areaLabel(p.area)}) encaminhada por ${por}`,
     });
   }
-  addNotificacao(`${por} encaminhou "${p.titulo}" para ${destino}.`);
+  addNotificacao(
+    destino === CONCLUIDO_DIRETO
+      ? `${por} marcou "${p.titulo}" como concluído e feito.`
+      : `${por} encaminhou "${p.titulo}" para ${destino}.`
+  );
 }
 
 export async function reprovarPendencia(
