@@ -2,7 +2,7 @@
  * Movimento do painel: os marcadores que viajam.
  *
  * - Abas (`.segmentos`): a pílula da aba escolhida desliza da aba antiga para a nova.
- * - Menu lateral: o traço vermelho da página atual desliza do item antigo para o novo.
+ * - Menu lateral: a pílula da página atual e o traço branco na borda deslizam do item antigo para o novo.
  *
  * Os dois são desenhados no `::before` do item atual (src/styles.css, "Movimento do site") e
  * viajam só por `transform`: o marcador já nasce no lugar novo, parte "vestido" do lugar antigo
@@ -53,12 +53,16 @@ function viajar(velho: Element, novo: Element) {
   const parte = novo.classList.contains("menu-item")
     ? `translate(${dx}px, ${dy}px)`
     : `translate(${dx}px, ${dy}px) scale(${de.width / para.width}, ${de.height / para.height})`;
+  // no menu, a pílula (::before) e o traço branco na borda (::after) viajam juntos
+  const pecas = novo.classList.contains("menu-item") ? ["::before", "::after"] : ["::before"];
   try {
-    novo.animate([{ transform: parte }, { transform: "none" }], {
-      duration: VIAGEM,
-      easing: CURVA,
-      pseudoElement: "::before",
-    });
+    for (const pseudoElement of pecas) {
+      novo.animate([{ transform: parte }, { transform: "none" }], {
+        duration: VIAGEM,
+        easing: CURVA,
+        pseudoElement,
+      });
+    }
   } catch {
     // navegador sem animação em pseudo-elemento: o marcador só troca de lugar
   }

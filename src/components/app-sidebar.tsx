@@ -24,13 +24,12 @@ import {
   Contact,
   Clapperboard,
   Map as MapIcon,
-  PanelLeft,
   Search,
   Volume2,
   VolumeX,
   Sun,
   Moon,
-  ChevronsUpDown,
+  ChevronLeft,
   FileClock,
   type LucideIcon,
 } from "lucide-react";
@@ -39,7 +38,6 @@ import { podeVerAvancado } from "@/components/avancado/pagina-avancado";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { DEFAULT_AVATAR_URL } from "@/lib/avatar";
-import { Logo } from "@/components/dashboard/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { QuickPendenciaButton } from "@/components/quick-pendencia";
@@ -193,9 +191,11 @@ export function useMenu() {
 }
 
 /**
- * Um botão do menu. Todos seguem o mesmo padrão: ícone numa caixa de 20 px, nome em uma linha e
- * 34 px de altura. Fechado: só o ícone, com o nome numa dica ao lado. A página ativa ganha um
- * grafite mais claro e um traço vermelho; o item em destaque, um ponto vermelho.
+ * Um botão do menu. Todos seguem o mesmo padrão: ícone fino à esquerda, nome em uma linha e
+ * 34 px de altura. O nome fica sempre montado: ao recolher o menu ele some desfocando
+ * (src/styles.css, "Menu minimalista") e o ícone não sai do lugar. A página ativa ganha uma
+ * pílula grafite que desliza de um item para o outro (src/lib/movimento.ts). Fechado, o nome
+ * aparece numa dica ao lado.
  */
 function Item({
   item,
@@ -210,28 +210,25 @@ function Item({
   aoIr: () => void;
 }) {
   const prefetch = usePrefetchRoute(item.url);
-  const classes = cn("menu-item", fechado && "menu-item-so-icone");
   const miolo = (
     <>
       <span className="menu-item-icone" aria-hidden>
-        <item.icon className="size-4" strokeWidth={1.75} />
+        <item.icon className="size-[15px]" strokeWidth={1.6} />
       </span>
-      {!fechado && (
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate">{item.title}</span>
-            {item.tag && <span className="menu-tag-novo">{item.tag}</span>}
-          </span>
-          {item.trailing}
+      <span className="menu-rotulo flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{item.title}</span>
+          {item.tag && <span className="menu-tag-novo">{item.tag}</span>}
         </span>
-      )}
+        {item.trailing}
+      </span>
       {item.destaque && <span className="menu-item-ponto" aria-hidden />}
     </>
   );
   const peca = item.url ? (
     <Link
       to={item.url}
-      className={classes}
+      className="menu-item"
       aria-label={item.title}
       aria-current={active ? "page" : undefined}
       data-ativo={active ? "" : undefined}
@@ -245,7 +242,7 @@ function Item({
   ) : (
     <button
       type="button"
-      className={classes}
+      className="menu-item"
       aria-label={item.title}
       data-ativo={active ? "" : undefined}
       data-sem-elastico
@@ -254,15 +251,20 @@ function Item({
       {miolo}
     </button>
   );
-  if (!fechado) return peca;
   return (
-    <Tooltip>
+    <Tooltip open={fechado ? undefined : false}>
       <TooltipTrigger asChild>{peca}</TooltipTrigger>
-      <TooltipContent side="right" sideOffset={14}>
+      <TooltipContent side="right" sideOffset={16} className="menu-dica">
         {item.title}
       </TooltipContent>
     </Tooltip>
   );
+}
+
+/** Saudação pela hora do dia. */
+function saudacao() {
+  const h = new Date().getHours();
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
 /**
@@ -389,10 +391,11 @@ export function AppSidebar() {
       data-sem-elastico
       className="menu-botao"
     >
-      <PanelLeft className="size-4" strokeWidth={1.75} />
+      <ChevronLeft className="menu-botao-seta size-3.5" strokeWidth={1.9} />
     </button>
   );
 
+  // a foto de perfil no topo abre o menu da conta
   const conta = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -401,35 +404,23 @@ export function AppSidebar() {
           aria-label="Configurações e conta"
           title="Configurações e conta"
           data-sem-elastico
-          className={cn(
-            "menu-conta",
-            fechado ? "size-[38px] justify-center" : "min-w-0 flex-1 gap-2.5 p-1",
-          )}
+          className="menu-conta"
         >
-          {/* a foto de perfil abre o menu da conta */}
-          <img src={avatarUrl} alt="" aria-hidden className="menu-conta-foto" draggable={false} />
-          {!fechado && (
-            <>
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="menu-conta-nome block truncate text-[12.5px] font-semibold">
-                  {username || "…"}
-                </span>
-                <span className="menu-conta-cargo mt-px block truncate text-[10.5px]">
-                  {ROLE_LABELS[role]}
-                </span>
-              </span>
-              <ChevronsUpDown className="menu-conta-cargo size-3.5 shrink-0" strokeWidth={1.75} />
-            </>
-          )}
+          <span className="menu-conta-avatar">
+            <img src={avatarUrl} alt="" aria-hidden className="menu-conta-foto" draggable={false} />
+            <i className="menu-conta-online" aria-hidden />
+          </span>
+          <span className="menu-rotulo min-w-0 flex-1 leading-tight">
+            <span className="menu-conta-cargo block truncate text-[11px]">{saudacao()}</span>
+            <span className="menu-conta-nome mt-0.5 block truncate text-[14.5px] font-semibold tracking-[-0.01em]">
+              {username || "…"}
+            </span>
+          </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" sideOffset={12} className="w-[214px] p-1.5">
+      <DropdownMenuContent side="bottom" align="start" sideOffset={10} className="w-[214px] p-1.5">
         <div className="flex items-center gap-2.5 px-2 pb-2 pt-1.5">
-          <img
-            src={avatarUrl}
-            alt=""
-            className="size-8 rounded-[10px] object-cover ring-1 ring-white/10"
-          />
+          <img src={avatarUrl} alt="" className="size-8 rounded-full object-cover ring-1 ring-white/10" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-[12.5px] font-semibold">{username || "…"}</p>
             <p className="truncate text-[10.5px] text-muted-foreground">{ROLE_LABELS[role]}</p>
@@ -447,7 +438,6 @@ export function AppSidebar() {
                 }}
               >
                 <i.icon strokeWidth={1.6} /> {i.title}
-                {i.title === "Registro de autoria" && <span className="menu-novo">NEW</span>}
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
@@ -475,7 +465,7 @@ export function AppSidebar() {
           {escuro ? "Modo claro" : "Modo noturno"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={sair} className="text-[#ff8f85] focus:text-[#ff8f85]">
+        <DropdownMenuItem onSelect={sair}>
           <LogOut strokeWidth={1.6} /> Sair
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -497,56 +487,42 @@ export function AppSidebar() {
             className="menu-veu"
             onClick={() => setFechado(true)}
           />
-          <div aria-hidden className="w-[70px] shrink-0" />
+          <div aria-hidden className="w-[64px] shrink-0" />
         </>
       )}
       <aside
         data-fechado={fechado}
         className={cn(
           "menu-lateral",
-          porCima ? "menu-lateral-por-cima w-[248px]" : "mr-2.5",
-          !porCima && (fechado ? "w-[60px]" : "w-[234px]"),
+          porCima ? "menu-lateral-por-cima w-[256px]" : "mr-2.5",
+          !porCima && (fechado ? "w-[64px]" : "w-[256px]"),
         )}
       >
-        {/* topo: a marca e o botão de abrir e fechar, que nunca sai daqui */}
-        {fechado ? (
-          <div className="flex shrink-0 flex-col items-center gap-2 pt-2.5">
-            {alternar}
-            <Link to="/" title="HOST" aria-label="HOST" className="menu-selo">
-              <Logo className="h-[14px]" />
-            </Link>
-          </div>
-        ) : (
-          <div className="flex h-[54px] shrink-0 items-center gap-2 pl-[13px] pr-2.5">
-            <Link to="/" title="HOST" className="menu-marca" onClick={aoIr}>
-              <span className="menu-selo">
-                <Logo className="h-[14px]" />
-              </span>
-              <span className="font-display text-[15.5px] font-semibold tracking-[-0.015em]">
-                HOST
-              </span>
-            </Link>
-            <div className="ml-auto">{alternar}</div>
-          </div>
-        )}
+        {/* topo: a pessoa (abre o menu da conta) e o botão de recolher */}
+        <div className="menu-cabeca">
+          {conta}
+          {alternar}
+        </div>
+
+        <div className="menu-pontos" aria-hidden />
 
         {/* busca */}
-        <div className={cn("shrink-0", fechado ? "flex justify-center pt-1.5" : "px-2.5 pb-1.5")}>
+        <div className="shrink-0 px-2.5 pt-2">
           <button
             type="button"
             onClick={() => setBusca(true)}
             aria-label="Buscar página"
             title="Buscar página (Ctrl K)"
             data-sem-elastico
-            className={cn("menu-busca", fechado && "menu-busca-so-icone")}
+            className="menu-item menu-busca"
           >
-            <Search className="size-[15px] shrink-0" strokeWidth={1.75} />
-            {!fechado && (
-              <>
-                <span className="min-w-0 flex-1 truncate">Buscar</span>
-                <kbd className="menu-tecla">Ctrl K</kbd>
-              </>
-            )}
+            <span className="menu-item-icone" aria-hidden>
+              <Search className="size-[15px]" strokeWidth={1.6} />
+            </span>
+            <span className="menu-rotulo flex min-w-0 flex-1 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate">Buscar</span>
+              <kbd className="menu-tecla">Ctrl K</kbd>
+            </span>
           </button>
         </div>
 
@@ -555,21 +531,15 @@ export function AppSidebar() {
           aria-label="Menu principal"
           data-mais-acima={rola.acima ? "" : undefined}
           data-mais-abaixo={rola.abaixo ? "" : undefined}
-          className={cn(
-            "menu-nav min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-            fechado ? "flex flex-col items-center pt-1.5" : "px-2.5 pt-1.5",
-          )}
+          className="menu-nav min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {grupos.map((g, n) => (
-            <div
-              key={g.nome}
-              className={cn(
-                n > 0 &&
-                  (fechado ? "mt-1.5 border-t border-[color:var(--gf-linha)] pt-1.5" : "mt-4"),
-              )}
-            >
-              {!fechado && <p className="menu-grupo">{g.nome}</p>}
-              <div className="flex flex-col gap-0.5">
+            <div key={g.nome} className={cn(n > 0 && "mt-2")}>
+              {n > 0 && <div className="menu-pontos mx-1 mb-2" aria-hidden />}
+              <p className="menu-grupo menu-rotulo">
+                {g.nome} · <b>{g.itens.length}</b>
+              </p>
+              <div className="flex flex-col gap-px">
                 {g.itens.map((item) => (
                   <Item
                     key={item.title}
@@ -584,22 +554,12 @@ export function AppSidebar() {
           ))}
         </nav>
 
-        {/* rodapé: conta, sino e pendência rápida */}
-        {fechado ? (
-          <div className="flex shrink-0 flex-col items-center gap-0.5 border-t border-[color:var(--gf-linha)] pb-2.5 pt-2">
-            <NotificationsBell />
-            <QuickPendenciaButton />
-            {conta}
-          </div>
-        ) : (
-          <div className="shrink-0 p-2.5 pt-2">
-            <div className="menu-conta-caixa">
-              {conta}
-              <NotificationsBell />
-              <QuickPendenciaButton />
-            </div>
-          </div>
-        )}
+        {/* rodapé: sino e pendência rápida */}
+        <div className="menu-pontos" aria-hidden />
+        <div className="menu-rodape">
+          <NotificationsBell />
+          <QuickPendenciaButton />
+        </div>
       </aside>
 
       <CommandDialog open={busca} onOpenChange={setBusca}>
