@@ -7,7 +7,7 @@ describe("Staff hierarchy", () => {
     assert.equal(ROLE_ORDER[roleRank("manager") + 1], "head_moderator");
     assert.equal(ROLE_ORDER[roleRank("head_moderator") + 1], "staff");
   });
-  it("places Contributor directly after Support", () => {
+  it("places Team Producer (contributor) directly after Support", () => {
     assert.equal(ROLE_ORDER[roleRank("support") + 1], "contributor");
     assert.equal(ROLE_ORDER[roleRank("contributor") + 1], "dev");
   });

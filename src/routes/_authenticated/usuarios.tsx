@@ -26,6 +26,7 @@ import {
   Network,
   Table2,
   Archive,
+  Sheet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ import {
   AREAS,
   AREA_LABELS,
   AREA_EMOJIS,
+  isCoordinatorPlus,
   type AppRole,
 } from "@/lib/permissions";
 import {
@@ -67,6 +69,9 @@ import { Indice, Indices } from "@/components/indice";
 import { PermissoesModal } from "@/components/permissoes-modal";
 import { PuxarCommit } from "@/components/puxar-commit";
 import { UsuariosArquivados } from "@/components/equipe/usuarios-arquivados";
+import { PlanilhaEquipe, useSincroniaPlanilha } from "@/components/equipe/planilha-equipe";
+import { urlPlanilhaEquipe } from "@/lib/equipe-planilha";
+import { useMenu } from "@/components/app-sidebar";
 import { BotaoReiniciarSite } from "@/components/reiniciar-site";
 import { TeamOrgChart, PersonDrawer } from "@/components/equipe/team-org-chart";
 import {
@@ -96,12 +101,13 @@ export const Route = createFileRoute("/_authenticated/usuarios")({
 });
 
 type UserRow = EquipeUser;
-type Aba = "equipe" | "casting" | "arquivados";
+type Aba = "equipe" | "casting" | "arquivados" | "planilha";
 
 const ABAS: { key: Aba; label: string; icon: typeof Users }[] = [
   { key: "equipe", label: "Equipe", icon: Users },
   { key: "casting", label: "Casting", icon: Clapperboard },
   { key: "arquivados", label: "Arquivados", icon: Archive },
+  { key: "planilha", label: "Planilha", icon: Sheet },
 ];
 
 /** Confirma a exclusão e pede um motivo (opcional). null = cancelou. */
@@ -210,7 +216,8 @@ const celulaEq = "px-3 py-[7px] align-middle";
 
 /**
  * Tabela da Equipe no estilo da planilha do Ilegal: agrupada por cargo (faixa colorida), uma linha
- * por pessoa, numerada, com as ações acendendo ao passar o mouse.
+ * por pessoa (sem numeração: o total fica só no topo, ao lado de "Nome"), o ID HOST em destaque e
+ * as ações acendendo ao passar o mouse.
  */
 function TabelaEquipe({
   usuarios,
@@ -244,7 +251,7 @@ function TabelaEquipe({
   const grupos = ROLE_ORDER.map((role) => ({ role, lista: usuarios.filter((u) => u.role === role) })).filter(
     (g) => g.lista.length > 0,
   );
-  const colunas = ["#", "ID Host", "Nome", "Cargo", "ID Discord", "Áreas", "Último login", ""];
+  const colunas = ["ID Host", "Nome", "Cargo", "ID Discord", "Áreas", "Último login", ""];
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[1100px] border-collapse text-left text-[12px] leading-tight">
@@ -256,15 +263,19 @@ function TabelaEquipe({
                 className={cn(
                   celulaEq,
                   "py-[8px] text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-3",
-                  n === 0 && "w-[40px] text-center",
-                  n === 1 && "w-[88px]",
-                  n === 3 && "w-[170px]",
-                  n === 4 && "w-[190px]",
-                  n === 6 && "w-[110px]",
-                  n === 7 && "w-[150px]",
+                  n === 0 && "w-[104px] pl-4",
+                  n === 2 && "w-[170px]",
+                  n === 3 && "w-[190px]",
+                  n === 5 && "w-[110px]",
+                  n === 6 && "w-[150px]",
                 )}
               >
                 {c}
+                {c === "Nome" && (
+                  <span className="ml-1.5 normal-case tracking-normal text-ink-3">
+                    · <b className="font-semibold text-foreground">{usuarios.length}</b>
+                  </span>
+                )}
               </th>
             ))}
           </tr>
@@ -304,21 +315,24 @@ function TabelaEquipe({
                   </div>
                 </td>
               </tr>
-              {lista.map((u, i) => {
+              {lista.map((u) => {
                 const on = isOnline(u.last_sign_in_at);
                 const areasVisiveis = u.areas.slice(0, 3);
                 const resto = u.areas.slice(3);
                 return (
                   <tr key={u.id} className="group border-b border-white/[0.06] transition-colors hover:bg-white/[0.03]">
-                    <td
-                      className={cn(celulaEq, "text-center tabular-nums text-foreground/30")}
-                      style={{ boxShadow: `inset 2px 0 0 ${cor}` }}
-                    >
-                      {i + 1}
-                    </td>
-                    <td className={cn(celulaEq, "font-mono text-[11px] text-muted-foreground")}>
+                    <td className={cn(celulaEq, "pl-4")} style={{ boxShadow: `inset 2px 0 0 ${cor}` }}>
                       <span className="flex items-center gap-1.5">
-                        <span className="min-w-[1.25rem]">{u.host_id || "—"}</span>
+                        {/* ID HOST em destaque: uma etiqueta clara, em número grande */}
+                        {u.host_id ? (
+                          <span className="equipe-id-host" title={`ID HOST ${u.host_id}`}>
+                            {u.host_id}
+                          </span>
+                        ) : (
+                          <span className="equipe-id-host equipe-id-host-vazio" title="Sem ID HOST">
+                            —
+                          </span>
+                        )}
                         {anota && (
                           <BotaoAnotacoes staffId={u.id} staffNome={u.username} anotacoes={anotacoes} souFounder={isFounder} />
                         )}
@@ -766,6 +780,11 @@ function EquipePage() {
   }, [linhas, areasDisponiveis]);
   const maxArea = Math.max(1, ...areaStats.map((a) => a.total));
 
+  // planilha do Google sempre igual à Equipe (Coordinator+ reenvia sozinho quando algo muda)
+  const { username: meuNome } = useMenu();
+  const podeSincronizar = isCoordinatorPlus(myRole);
+  const sincronia = useSincroniaPlanilha(linhas, areaLabel, podeSincronizar, meuNome);
+
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return linhas.filter((u) => {
@@ -832,6 +851,15 @@ function EquipePage() {
               />
             </label>
             {isFounder ? <PuxarCommit /> : null}
+            <a
+              href={urlPlanilhaEquipe}
+              target="_blank"
+              rel="noreferrer"
+              className="pilula rounded-full"
+              title="Abrir a lista da Equipe no Google Sheets"
+            >
+              <Sheet className="size-3.5" /> Abrir planilha
+            </a>
             {podeCriar && aba === "casting" ? (
               <button
                 onClick={() => setCastingForm({ id: null, ...EMPTY_CASTING })}
@@ -935,7 +963,9 @@ function EquipePage() {
       </div>
 
       <div className="glass hc">
-        {aba === "arquivados" ? (
+        {aba === "planilha" ? (
+          <PlanilhaEquipe sincronia={sincronia} podeSincronizar={podeSincronizar} />
+        ) : aba === "arquivados" ? (
           <UsuariosArquivados busca={busca} />
         ) : loadingUsers || (aba === "casting" && loadingCasting) ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">

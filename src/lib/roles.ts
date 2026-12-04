@@ -12,7 +12,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   founder: "Founder", c_level: "CEO", direcao: "Director(a)",
   coordinator: "Coordinator", manager: "Manager",
   head_moderator: "Head Moderator", staff: "Moderator",
-  support: "Support", contributor: "Contributor", dev: "Dev",
+  support: "Support", contributor: "Team Producer", dev: "Dev",
 };
 
 /** Sigla do cargo, mostrada como tag antes do nome. */
@@ -20,7 +20,7 @@ export const ROLE_TAG: Record<AppRole, string> = {
   founder: "FND", c_level: "CEO", direcao: "DIR",
   coordinator: "COORD", manager: "MNG",
   head_moderator: "HEAD", staff: "MOD",
-  support: "SUP", contributor: "CTB", dev: "DEV",
+  support: "SUP", contributor: "TPR", dev: "DEV",
 };
 
 export const ROLE_DOT: Record<AppRole, string> = {

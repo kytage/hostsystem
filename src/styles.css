@@ -3140,3 +3140,21 @@ html:not(.dark) .cel-menu { background: #fff; border-color: rgba(0, 0, 0, 0.08);
 .botao-brilho::after { background: linear-gradient(110deg, transparent 40%, rgba(0, 0, 0, 0.12) 50%, transparent 60%); background-size: 250% 100%; }
 [data-luz]::before { background: radial-gradient(200px circle at var(--luz-x, -999px) var(--luz-y, -999px), rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 40%, transparent 72%); }
 [data-luz]::after { background: radial-gradient(300px circle at var(--luz-x, -999px) var(--luz-y, -999px), rgba(255, 255, 255, 0.035), transparent 70%); }
+
+/* ---------- Equipe: ID HOST em destaque (etiqueta clara, número em evidência) ---------- */
+.equipe-id-host {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: #ededee;
+  color: #060606;
+  font: 700 12px/1 var(--font-app);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.equipe-id-host-vazio { background: transparent; color: var(--v-tx-3, #85858d); box-shadow: inset 0 0 0 1px var(--v-linha, rgba(0, 0, 0, 0.12)); font-weight: 500; }
+:root:not(.dark) .equipe-id-host { background: #111113; color: #fff; }
+:root:not(.dark) .equipe-id-host-vazio { background: transparent; color: #85858d; }

@@ -252,7 +252,7 @@ function Item({
     </button>
   );
   return (
-    <Tooltip open={fechado ? undefined : false}>
+    <Tooltip {...(fechado ? {} : { open: false })}>
       <TooltipTrigger asChild>{peca}</TooltipTrigger>
       <TooltipContent side="right" sideOffset={16} className="menu-dica">
         {item.title}

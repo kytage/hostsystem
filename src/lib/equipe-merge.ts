@@ -67,7 +67,7 @@ export function roleFromCargo(cargo: string): AppRole {
   if (n.includes("coorden") || n.includes("coordinator")) return "coordinator";
   if (n.includes("manager") || n.includes("gerente")) return "manager";
   if (n.includes("head moderator") || n.includes("head_moderator")) return "head_moderator";
-  if (n.includes("contributor")) return "contributor";
+  if (n.includes("contributor") || n.includes("team producer") || n.includes("producer")) return "contributor";
   if (n.includes("dev")) return "dev";
   if (n.includes("support") || n.includes("suporte")) return "support";
   return "staff";
