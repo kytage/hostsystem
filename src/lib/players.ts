@@ -78,13 +78,23 @@ function linhaParaPlayer(r: LinhaPlayer): Player {
   };
 }
 
+/** O banco devolve no máximo 1000 linhas por vez; busca em páginas até trazer todos os players. */
+const PAGINA = 1000;
+
 export async function fetchPlayers(): Promise<Player[]> {
-  const { data, error } = await supabase
-    .from("players")
-    .select("*")
-    .order("nome", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map(linhaParaPlayer);
+  const todos: LinhaPlayer[] = [];
+  for (let inicio = 0; ; inicio += PAGINA) {
+    const { data, error } = await supabase
+      .from("players")
+      .select("*")
+      .order("nome", { ascending: true })
+      .order("id", { ascending: true })
+      .range(inicio, inicio + PAGINA - 1);
+    if (error) throw error;
+    todos.push(...(data ?? []));
+    if (!data || data.length < PAGINA) break;
+  }
+  return todos.map(linhaParaPlayer);
 }
 
 /** Players que têm o grupo (ex.: "Muni01"; aceita "Muni01:2" com nível). Online primeiro. */
