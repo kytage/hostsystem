@@ -13,7 +13,8 @@ const ATALHOS: { titulo: string; texto: string }[] = [
   { titulo: "Marketing", texto: "Gravações, publicações e leads" },
   { titulo: "Áreas", texto: "Quem cuida de cada área" },
   { titulo: "Eventos e Cronograma", texto: "Agenda e gestão dos eventos" },
-  { titulo: "HOST UPDATE 3.0", texto: "Projetos da atualização" },
+  { titulo: "UPDATE", texto: "Próximas atualizações e checklist" },
+  { titulo: "Registros", texto: "Motivo de cada comando da staff" },
   { titulo: "Captações", texto: "Reuniões e propostas" },
   { titulo: "Tarefas", texto: "Seu quadro pessoal" },
 ];

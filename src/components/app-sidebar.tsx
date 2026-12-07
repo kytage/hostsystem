@@ -3,6 +3,7 @@ import { hasPoliciaAccess } from "@/lib/policia";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
+  ClipboardCheck,
   Home,
   Gauge,
   GraduationCap,
@@ -62,6 +63,8 @@ import { usePrefetchRoute } from "@/lib/prefetch";
 import { playSfx, setSfxMuted, sfxMuted } from "@/lib/sfx";
 import {
   canAccessCombined,
+  isCoordinatorPlus,
+  isManagerPlus,
   useMyAreas,
   useMyRole,
   useMyUserPermissions,
@@ -82,6 +85,8 @@ export interface NavEntry {
   tag?: string;
   /** Item em destaque no menu (vermelho com brilho). */
   destaque?: boolean;
+  /** Item pintado de vermelho no menu (Desenvolvimento, no pé da barra). */
+  vermelho?: boolean;
 }
 
 const nav: NavEntry[] = [
@@ -102,7 +107,7 @@ const nav: NavEntry[] = [
   // Cursos: aberto para toda a staff (por enquanto só a vitrine "em breve")
   { title: "Cursos", icon: GraduationCap, url: "/cursos", tag: "NOVO" },
   { title: "Punições", icon: Gavel, url: "/punicoes", category: "punicoes" },
-  { title: "Desenvolvimento", icon: Code2, url: "/desenvolvimento", category: "desenvolvimento" },
+  { title: "Desenvolvimento", icon: Code2, url: "/desenvolvimento", category: "desenvolvimento", vermelho: true },
 ];
 
 /** Itens exclusivos do Founder (não passam pelo mapa de permissões). */
@@ -114,7 +119,11 @@ const founderOnly: NavEntry[] = [
 /** Estes não ficam no menu lateral: abrem pelo menu da conta (foto no rodapé). */
 export const NO_MENU_DA_CONTA = ["Usuários", "Registro de autoria"];
 
-const ops: NavEntry[] = [{ title: "HOST UPDATE 3.0", icon: Rocket, url: "/update" }];
+/** UPDATE: só Coordinator+ (src/lib/update-config.ts). */
+const ops: NavEntry[] = [{ title: "UPDATE", icon: Rocket, url: "/update" }];
+
+/** Registros: controle administrativo dos comandos da staff. Manager+ (src/lib/registros.ts). */
+const registros: NavEntry = { title: "Registros", icon: ClipboardCheck, url: "/registros" };
 
 /** HOST AVANÇADO: captação, conteúdo, tarefas e radar do fundador. Só Founder e CEO (o banco também barra). */
 const avancado: NavEntry = { title: "HOST AVANÇADO", icon: Gauge, url: "/avancado" };
@@ -129,11 +138,13 @@ export const GRUPOS: { nome: string; itens: string[] }[] = [
   },
   {
     nome: "Gestão",
-    itens: ["Equipe", "Marketing", "Área Manager", "Desenvolvimento", "Financeiro"],
+    itens: ["Equipe", "Registros", "Marketing", "Área Manager", "Financeiro"],
   },
-  { nome: "Sistema", itens: ["HOST UPDATE 3.0", "Usuários", "Registro de autoria"] },
+  { nome: "Sistema", itens: ["UPDATE", "Usuários", "Registro de autoria"] },
   // por último, na parte de baixo da barra
   { nome: "Fundadores", itens: ["HOST AVANÇADO"] },
+  // Desenvolvimento fica no pé da barra, em vermelho
+  { nome: "Desenvolvimento", itens: ["Desenvolvimento"] },
 ];
 export const grupoDe = (titulo: string) =>
   GRUPOS.find((g) => g.itens.includes(titulo))?.nome ?? "Outros";
@@ -176,7 +187,8 @@ export function useMenu() {
       ? [{ title: "Polícia", icon: Siren, url: "/policia" } satisfies NavEntry]
       : []),
     ...(role === "founder" ? founderOnly : []),
-    ...ops.filter(pode),
+    ...(isCoordinatorPlus(role) ? ops : []),
+    ...(isManagerPlus(role) ? [registros] : []),
     ...(canAccessCombined(role, myAreas, "usuarios", perms, areaPerms, userPerms)
       ? [{ title: "Usuários", icon: Users, url: "/usuarios" } satisfies NavEntry]
       : []),
@@ -232,6 +244,7 @@ function Item({
       aria-label={item.title}
       aria-current={active ? "page" : undefined}
       data-ativo={active ? "" : undefined}
+      data-vermelho={item.vermelho ? "" : undefined}
       data-sem-elastico
       data-som-passar
       {...prefetch}
@@ -245,6 +258,7 @@ function Item({
       className="menu-item"
       aria-label={item.title}
       data-ativo={active ? "" : undefined}
+      data-vermelho={item.vermelho ? "" : undefined}
       data-sem-elastico
       data-som-passar
     >

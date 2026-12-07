@@ -158,9 +158,11 @@ function rowToPendencia(r: PendenciaRow): Pendencia {
 }
 
 export async function fetchDevTasks(): Promise<DevTask[]> {
+  // projetos arquivados pelo "Limpar" do UPDATE (arquivado_em) não aparecem
   const { data, error } = await supabase
     .from("dev_tasks")
     .select("*")
+    .is("arquivado_em" as never, null)
     .order("created_at", { ascending: true });
   if (error) throw error;
   return ((data ?? []) as TaskRow[]).map(rowToTask);

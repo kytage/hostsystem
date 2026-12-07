@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Paperclip,
   PauseCircle,
+  Rocket,
   Pencil,
   Plus,
   Send,
@@ -33,7 +34,9 @@ import {
   aprovarPendencia,
   areaLabel,
   CONCLUIDO_DIRETO,
+  MIGRADO_UPDATE,
   marcarPendenciaEncaminhada,
+  migrarPendenciaParaUpdate,
   atualizarPendencia,
   excluirPendencia,
   enviarParaStandby,
@@ -507,12 +510,14 @@ function PendCard({
   meuUsername,
   onAprovar,
   onConcluir,
+  onMigrar,
   onReprovar,
   onExcluir,
   onStandby,
   onVoltar,
   aprovando,
   concluindo,
+  migrando,
   reprovando,
   excluindo,
   movendo,
@@ -523,12 +528,14 @@ function PendCard({
   meuUsername: string;
   onAprovar: (p: PendenciaArea) => void;
   onConcluir: (p: PendenciaArea) => void;
+  onMigrar: (p: PendenciaArea) => void;
   onReprovar: (id: string) => void;
   onExcluir: (id: string) => void;
   onStandby: (id: string) => void;
   onVoltar: (id: string) => void;
   aprovando: boolean;
   concluindo: boolean;
+  migrando: boolean;
   reprovando: boolean;
   excluindo: boolean;
   movendo: boolean;
@@ -571,6 +578,11 @@ function PendCard({
         {p.encaminhadoPara === CONCLUIDO_DIRETO && (
           <span className="hc-selo !text-emerald-300" title="Feito direto, sem passar pelo Desenvolvimento">
             <CheckCheck className="size-3" /> Concluído e feito
+          </span>
+        )}
+        {p.encaminhadoPara === MIGRADO_UPDATE && (
+          <span className="hc-selo" title="Migrada para a tela Update">
+            <Rocket className="size-3" /> No Update
           </span>
         )}
 
@@ -712,6 +724,16 @@ function PendCard({
             className="flex h-[30px] items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 text-[11.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-white disabled:opacity-50"
           >
             <CheckCheck className="size-3.5" /> Concluído e feito
+          </button>
+          <button
+            onClick={() => {
+              if (window.confirm(`Migrar “${p.titulo}” para o UPDATE? Ela vira um projeto na tela Update.`)) onMigrar(p);
+            }}
+            disabled={migrando}
+            title="Leva a solicitação para a tela Update"
+            className="flex h-[30px] items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-white/[0.12] disabled:opacity-50"
+          >
+            <Rocket className="size-3.5" /> Migrar para Update
           </button>
           <button
             onClick={() => onReprovar(p.id)}
@@ -861,6 +883,20 @@ function usePendenciaActions(isCoordinatorPlus: boolean) {
     onError: (e) => toast.error(e.message),
   });
 
+  const migrarMutation = useMutation({
+    mutationFn: async (p: PendenciaArea) => {
+      if (!isCoordinatorPlus) throw new Error("Só Coordinator+ pode migrar para o Update.");
+      const quem = await getCurrentUsername();
+      await migrarPendenciaParaUpdate(p, quem);
+    },
+    onSuccess: () => {
+      toast.success("Migrada para o Update.");
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["host-update"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const reprovarMutation = useMutation({
     mutationFn: async (id: string) => {
       const quem = await getCurrentUsername();
@@ -908,12 +944,14 @@ function usePendenciaActions(isCoordinatorPlus: boolean) {
     meuUsername: meuUsername ?? "",
     onAprovar: (p: PendenciaArea) => aprovarMutation.mutate(p),
     onConcluir: (p: PendenciaArea) => concluirMutation.mutate(p),
+    onMigrar: (p: PendenciaArea) => migrarMutation.mutate(p),
     onReprovar: (id: string) => reprovarMutation.mutate(id),
     onExcluir: (id: string) => excluirMutation.mutate(id),
     onStandby: (id: string) => standbyMutation.mutate(id),
     onVoltar: (id: string) => voltarMutation.mutate(id),
     aprovando: aprovarMutation.isPending,
     concluindo: concluirMutation.isPending,
+    migrando: migrarMutation.isPending,
     reprovando: reprovarMutation.isPending,
     excluindo: excluirMutation.isPending,
     movendo: standbyMutation.isPending || voltarMutation.isPending,

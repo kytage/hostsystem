@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, Columns3, FileDown, ListChecks, Loader2, Maximize2, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Archive, Check, ChevronDown, Columns3, FileDown, ListChecks, Loader2, Maximize2, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,32 +23,131 @@ import { PendenciasPanel } from "@/components/update-pendencias";
 import { playSfx } from "@/lib/sfx";
 import { NovoProjetoModal } from "@/components/update/novo-projeto-modal";
 import { CATEGORIAS, COLUNAS } from "@/lib/update-board";
+import { ChecklistLateral } from "@/components/update/checklist-lateral";
+import { fetchNomeUpdate, limparUpdate, salvarNomeUpdate, NOME_PADRAO_UPDATE } from "@/lib/update-config";
+import { isCeoPlus, isCoordinatorPlus, useMyRole } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/update")({
   head: () => ({
     meta: [
-      { title: "HOST UPDATE 3.0 — FiveM Host" },
+      { title: "UPDATE — HOST" },
       {
         name: "description",
-        content: "Projetos e novidades da atualização HOST 3.0.",
+        content: "Próximas atualizações, pendências e checklist.",
       },
-      { property: "og:title", content: "HOST UPDATE 3.0 — FiveM Host" },
+      { property: "og:title", content: "UPDATE — HOST" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: "Projetos e novidades da atualização HOST 3.0.",
+        content: "Próximas atualizações, pendências e checklist.",
       },
     ],
   }),
-  component: HostUpdate,
+  component: UpdatePage,
 });
+
+/** UPDATE é só para Coordinator+. */
+function UpdatePage() {
+  const { data: role, isLoading } = useMyRole();
+  if (isLoading) {
+    return (
+      <div className="pagina flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" /> Carregando...
+      </div>
+    );
+  }
+  if (!isCoordinatorPlus(role)) {
+    return (
+      <div className="pagina">
+        <PageHeader kicker="UPDATE" title="UPDATE" subtitle="Só Coordinator, Director, CEO e Founder abrem esta tela." />
+      </div>
+    );
+  }
+  return <HostUpdate podeLimpar={isCeoPlus(role)} />;
+}
+
+/** Nome da versão no topo: clica no lápis, escreve (ex.: HOST 3.1) e salva. */
+function NomeDaVersao({ nome }: { nome: string }) {
+  const qc = useQueryClient();
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState(nome);
+  const salvar = useMutation({
+    mutationFn: () => salvarNomeUpdate(valor),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["update-nome"] });
+      setEditando(false);
+      toast.success("Nome atualizado.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar."),
+  });
+  return (
+    <span className="block text-left">
+      <span className="hc-sobre block">UPDATE</span>
+      <span className="pagina-titulo flex items-center gap-2">{editando ? editor() : leitura()}</span>
+    </span>
+  );
+  function leitura() {
+    return (
+      <span className="inline-flex items-center gap-2">
+        {nome}
+        <button
+          type="button"
+          onClick={() => { setValor(nome); setEditando(true); }}
+          aria-label="Renomear"
+          title="Renomear"
+          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+        >
+          <Pencil className="size-4" />
+        </button>
+      </span>
+    );
+  }
+  function editor() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <input
+        autoFocus
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") salvar.mutate();
+          if (e.key === "Escape") setEditando(false);
+        }}
+        className="w-64 rounded-xl border border-input bg-black/25 px-3 py-1 text-[0.8em] text-foreground outline-none focus:border-ring"
+      />
+      <button type="button" onClick={() => salvar.mutate()} aria-label="Salvar nome" className="grid size-8 place-items-center rounded-full hover:bg-white/[0.06]">
+        {salvar.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+      </button>
+      <button type="button" onClick={() => setEditando(false)} aria-label="Cancelar" className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-white/[0.06]">
+        <X className="size-4" />
+      </button>
+    </span>
+  );
+  }
+}
 
 const inputCls =
   "rounded-md border border-input bg-black/25 px-3.5 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring";
 
-function HostUpdate() {
+function HostUpdate({ podeLimpar }: { podeLimpar: boolean }) {
   const qc = useQueryClient();
+  const { data: nomeVersao = NOME_PADRAO_UPDATE } = useQuery({ queryKey: ["update-nome"], queryFn: fetchNomeUpdate });
+  const limpar = useMutation({
+    mutationFn: limparUpdate,
+    onSuccess: (n) => {
+      toast.success(`Update limpo: ${n} projeto(s) arquivado(s).`);
+      void qc.invalidateQueries({ queryKey: ["host-update"] });
+      void qc.invalidateQueries({ queryKey: ["update-checklist"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível limpar."),
+  });
+  const pedirLimpar = () => {
+    const ok = window.confirm(
+      `Limpar o ${nomeVersao}? Todos os projetos, pendências e o checklist saem da tela (ficam guardados no arquivo, nada é apagado).`,
+    );
+    if (ok) limpar.mutate();
+  };
   const [modal, setModal] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [selected, setSelected] = useState<{ projeto: DevTask; editing: boolean } | null>(null);
@@ -106,10 +205,15 @@ function HostUpdate() {
     <div className="host-update-theme pagina">
       <PageHeader
         kicker="UPDATE"
-        title="HOST UPDATE 3.0"
-        subtitle={`Projetos e novidades desta atualização — ${concluidos}/${projetos.length} concluídos (${progresso}%)`}
+        title={<NomeDaVersao nome={nomeVersao} />}
+        subtitle={`Próximas atualizações e pendências — ${concluidos}/${projetos.length} concluídos (${progresso}%)`}
         actions={
           <div className="flex flex-wrap items-center gap-3">
+          {podeLimpar && (
+            <Button variant="outline" disabled={limpar.isPending} onClick={pedirLimpar} title="Só CEO e Founder">
+              {limpar.isPending ? <Loader2 className="size-4 animate-spin" /> : <Archive className="size-4" />} Limpar
+            </Button>
+          )}
           <Button variant="outline" disabled={isLoading || reportLoading} onClick={() => void createReport()}>
             {reportLoading ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />} Criar relatório
           </Button>
@@ -144,16 +248,18 @@ function HostUpdate() {
         </div>
       </div>
 
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
       {isLoading ? (
         <div className="mt-10 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Carregando projetos...
         </div>
       ) : visao === "pendencias" ? (
-        <div className="mt-5">
+        <div>
           <PendenciasPanel projetos={projetos} />
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-3.5 2xl:grid-cols-[1fr_320px]">
+        <div className="grid grid-cols-1 gap-3.5 2xl:grid-cols-[1fr_320px]">
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-4">
           {COLUNAS.map((col) => {
             const cards = projetos.filter((p) => p.column === col.id);
@@ -209,6 +315,9 @@ function HostUpdate() {
         </aside>
         </div>
       )}
+        </div>
+        <ChecklistLateral />
+      </div>
 
       {selected && <PlanningDialog projeto={selected.projeto} initiallyEditing={selected.editing} onClose={() => setSelected(null)} />}
       {modal && (

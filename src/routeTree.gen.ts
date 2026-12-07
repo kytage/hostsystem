@@ -33,6 +33,7 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPlayersRouteImport } from './routes/_authenticated/players'
 import { Route as AuthenticatedPoliciaRouteImport } from './routes/_authenticated/policia'
 import { Route as AuthenticatedPunicoesRouteImport } from './routes/_authenticated/punicoes'
+import { Route as AuthenticatedRegistrosRouteImport } from './routes/_authenticated/registros'
 import { Route as AuthenticatedTarefasRouteImport } from './routes/_authenticated/tarefas'
 import { Route as AuthenticatedUpdateRouteImport } from './routes/_authenticated/update'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
@@ -169,6 +170,11 @@ const AuthenticatedPunicoesRoute = AuthenticatedPunicoesRouteImport.update({
   path: '/punicoes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRegistrosRoute = AuthenticatedRegistrosRouteImport.update({
+  id: '/registros',
+  path: '/registros',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTarefasRoute = AuthenticatedTarefasRouteImport.update({
   id: '/tarefas',
   path: '/tarefas',
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/players': typeof AuthenticatedPlayersRoute
   '/policia': typeof AuthenticatedPoliciaRoute
   '/punicoes': typeof AuthenticatedPunicoesRoute
+  '/registros': typeof AuthenticatedRegistrosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/update': typeof AuthenticatedUpdateRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/players': typeof AuthenticatedPlayersRoute
   '/policia': typeof AuthenticatedPoliciaRoute
   '/punicoes': typeof AuthenticatedPunicoesRoute
+  '/registros': typeof AuthenticatedRegistrosRoute
   '/tarefas': typeof AuthenticatedTarefasRoute
   '/update': typeof AuthenticatedUpdateRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_authenticated/players': typeof AuthenticatedPlayersRoute
   '/_authenticated/policia': typeof AuthenticatedPoliciaRoute
   '/_authenticated/punicoes': typeof AuthenticatedPunicoesRoute
+  '/_authenticated/registros': typeof AuthenticatedRegistrosRoute
   '/_authenticated/tarefas': typeof AuthenticatedTarefasRoute
   '/_authenticated/update': typeof AuthenticatedUpdateRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/players'
     | '/policia'
     | '/punicoes'
+    | '/registros'
     | '/tarefas'
     | '/update'
     | '/usuarios'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/players'
     | '/policia'
     | '/punicoes'
+    | '/registros'
     | '/tarefas'
     | '/update'
     | '/usuarios'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players'
     | '/_authenticated/policia'
     | '/_authenticated/punicoes'
+    | '/_authenticated/registros'
     | '/_authenticated/tarefas'
     | '/_authenticated/update'
     | '/_authenticated/usuarios'
@@ -643,6 +655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPunicoesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/registros': {
+      id: '/_authenticated/registros'
+      path: '/registros'
+      fullPath: '/registros'
+      preLoaderRoute: typeof AuthenticatedRegistrosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tarefas': {
       id: '/_authenticated/tarefas'
       path: '/tarefas'
@@ -750,6 +769,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPlayersRoute: typeof AuthenticatedPlayersRoute
   AuthenticatedPoliciaRoute: typeof AuthenticatedPoliciaRoute
   AuthenticatedPunicoesRoute: typeof AuthenticatedPunicoesRoute
+  AuthenticatedRegistrosRoute: typeof AuthenticatedRegistrosRoute
   AuthenticatedTarefasRoute: typeof AuthenticatedTarefasRoute
   AuthenticatedUpdateRoute: typeof AuthenticatedUpdateRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
@@ -780,6 +800,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPlayersRoute: AuthenticatedPlayersRoute,
   AuthenticatedPoliciaRoute: AuthenticatedPoliciaRoute,
   AuthenticatedPunicoesRoute: AuthenticatedPunicoesRoute,
+  AuthenticatedRegistrosRoute: AuthenticatedRegistrosRoute,
   AuthenticatedTarefasRoute: AuthenticatedTarefasRoute,
   AuthenticatedUpdateRoute: AuthenticatedUpdateRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,

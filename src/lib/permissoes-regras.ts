@@ -98,6 +98,17 @@ export function isCoordinatorPlus(role: AppRole | undefined): boolean {
   return ROLE_ORDER.indexOf(role) <= ROLE_ORDER.indexOf("coordinator");
 }
 
+/** Manager ou acima (Manager, Coordinator, Director, CEO, Founder). */
+export function isManagerPlus(role: AppRole | undefined): boolean {
+  if (!role) return false;
+  return ROLE_ORDER.indexOf(role) <= ROLE_ORDER.indexOf("manager");
+}
+
+/** CEO ou Founder. */
+export function isCeoPlus(role: AppRole | undefined): boolean {
+  return role === "founder" || role === "c_level";
+}
+
 /** Verifica se um cargo tem acesso a uma categoria. Founder sempre tem. */
 export function canAccess(
   role: AppRole,

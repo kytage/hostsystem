@@ -3158,3 +3158,10 @@ html:not(.dark) .cel-menu { background: #fff; border-color: rgba(0, 0, 0, 0.08);
 .equipe-id-host-vazio { background: transparent; color: var(--v-tx-3, #85858d); box-shadow: inset 0 0 0 1px var(--v-linha, rgba(0, 0, 0, 0.12)); font-weight: 500; }
 :root:not(.dark) .equipe-id-host { background: #111113; color: #fff; }
 :root:not(.dark) .equipe-id-host-vazio { background: transparent; color: #85858d; }
+
+/* Desenvolvimento, no pé do menu: em vermelho, para chamar atenção */
+.menu-item[data-vermelho] { color: #ff5a5a; background: rgba(206, 14, 14, 0.1); border-color: rgba(206, 14, 14, 0.28); }
+.menu-item[data-vermelho] .menu-item-icone { color: #ff5a5a; }
+.menu-item[data-vermelho]:hover, .menu-item[data-vermelho]:focus-visible { background: rgba(206, 14, 14, 0.18); color: #ff7a7a; }
+.menu-item[data-vermelho]:hover .menu-item-icone { color: #ff7a7a; }
+.menu-item[data-vermelho][data-ativo], .dark .menu-item[data-vermelho][data-ativo] { background: rgba(206, 14, 14, 0.22); border-color: rgba(206, 14, 14, 0.45); color: #fff; }

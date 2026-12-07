@@ -230,6 +230,27 @@ export async function marcarPendenciaEncaminhada(
   );
 }
 
+/** Destino gravado quando a coordenação migra a solicitação para a tela Update. */
+export const MIGRADO_UPDATE = "UPDATE";
+
+/**
+ * Migra a solicitação para a tela Update: vira um projeto novo (coluna "Backlog") e a
+ * pendência sai de "em aberto", marcada como encaminhada para o UPDATE.
+ */
+export async function migrarPendenciaParaUpdate(p: PendenciaArea, por: string): Promise<void> {
+  const prioridade = ["alta", "media", "baixa"].includes(p.prioridade) ? p.prioridade : "media";
+  const { error } = await supabase.from("dev_tasks").insert({
+    title: p.titulo,
+    description: p.descricao.trim(),
+    priority: prioridade,
+    tag: areaLabel(p.area),
+    assignee: "DEV",
+    column_id: "backlog",
+  });
+  if (error) throw error;
+  await marcarPendenciaEncaminhada(p, por, MIGRADO_UPDATE);
+}
+
 export async function reprovarPendencia(
   id: string,
   aprovadoPor: string
