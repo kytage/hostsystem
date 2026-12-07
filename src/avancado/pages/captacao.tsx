@@ -11,6 +11,7 @@ import { exportarLeads } from "@/avancado/servidor/leads";
 import { useAlterarLead, useExcluirLead, useImportarLeads, useIndicadoresCaptacao, useLeads } from "@/avancado/lib/consultas";
 import { diasAte, formatarData, numeroCurto, prazoRelativo, relativo } from "@/avancado/lib/datas";
 import { abrirLead } from "@/avancado/lib/gavetas";
+import { PuxarLeadsFivem } from "@/avancado/features/puxar-fivem";
 import { AreaTexto, Botao, CampoBusca, Carregando, Cartao, Demo, ErroDeCarga, Etiqueta, EtiquetaConfianca, EtiquetaDe, Indice, Indices, Pagina, Segmentos, Selecao, Vazio, aviso, cn, useAtrasado } from "@/avancado/ui/kit";
 import { LinksDeRede } from "@/avancado/ui/plataformas";
 import { Quadro } from "@/avancado/ui/quadro";
@@ -715,7 +716,12 @@ export default function Captacao() {
   const ir = useNavigate();
   const { data: pendentes } = useLeads({ triagem: "pendente" });
   return (
-    <Pagina sobretitulo="Captação" titulo="Organizações e jogadores" descricao="Da descoberta até a entrada na cidade. Cada informação mostra se é fato, estimativa ou hipótese.">
+    <Pagina
+      sobretitulo="Captação"
+      titulo="Tropas, organizações e jogadores"
+      descricao="Da descoberta até a entrada na cidade. Cada informação mostra se é fato, estimativa ou hipótese."
+      acoes={<PuxarLeadsFivem />}
+    >
       <Segmentos
         rotulo="Áreas da captação"
         valor={aba}

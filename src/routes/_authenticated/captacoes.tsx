@@ -15,6 +15,8 @@ import {
 } from "@/lib/captacoes";
 import { useMyAreas, useMyRole } from "@/lib/permissions";
 import { hasCaptacoesAccess } from "@/lib/captacoes-access";
+import { isCeoPlus } from "@/lib/permissoes-regras";
+import { CaptacoesTroca } from "@/components/captacoes-leads";
 
 export const Route = createFileRoute("/_authenticated/captacoes")({
   head: () => ({
@@ -48,10 +50,10 @@ function CaptacoesPage() {
   if (isError || !hasCaptacoesAccess(role, areas)) {
     return <div className="pagina"><PageHeader title="Acesso restrito" subtitle="Captações está disponível para as áreas ILEGAL, CAPTAÇÃO e POLÍCIA e para os cargos Coordinator, Direção, CEO e Founder." /></div>;
   }
-  return <CaptacoesContent />;
+  return <CaptacoesContent verLeads={isCeoPlus(role)} />;
 }
 
-function CaptacoesContent() {
+function CaptacoesContent({ verLeads }: { verLeads: boolean }) {
   const [modo, setModo] = useState<Modo>("ilegal");
   const [aba, setAba] = useState<Aba>("reunioes");
   const [prefill, setPrefill] = useState<CaptacaoPrefill | null>(null);
@@ -96,6 +98,8 @@ function CaptacoesContent() {
         title="Captações"
         subtitle="Encontre organizações para as vagas livres, marque reuniões e gere a proposta."
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          {verLeads && <CaptacoesTroca atual="reunioes" />}
           <div className="segmentos" role="group" aria-label="Ilegal ou legal">
             <button type="button" aria-pressed={modo === "ilegal"} onClick={() => setModo("ilegal")}>
               <Skull className="size-3.5" /> ILEGAL
@@ -105,6 +109,7 @@ function CaptacoesContent() {
               <Building2 className="size-3.5" /> LEGAL
               <span className="tabular-nums opacity-60">{livresLegal} livres</span>
             </button>
+          </div>
           </div>
         }
       />

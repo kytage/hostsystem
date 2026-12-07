@@ -22,6 +22,8 @@ export const LEAD_TIPOS = op([
   { id: "jogador", nome: "Jogador", dica: "Pessoa ou grupo pequeno sem organização" },
   { id: "criador", nome: "Criador de conteúdo", dica: "Streamer, youtuber ou tiktoker" },
   { id: "comunidade", nome: "Comunidade", dica: "Servidor de Discord, grupo ou central de facções" },
+  { id: "tropa", nome: "Tropa / PvP", dica: "Tropa, liga ou servidor de PvP (achado na lista do FiveM)" },
+  { id: "cidade", nome: "Cidade (servidor)", dica: "Outra cidade de RP na lista do FiveM: de onde vêm organizações" },
 ] as const);
 export type LeadTipo = (typeof LEAD_TIPOS)[number]["id"];
 
@@ -33,6 +35,7 @@ export const PLATAFORMAS = op([
   { id: "twitch", nome: "Twitch", cor: "#9146FF" },
   { id: "kick", nome: "Kick", cor: "#53FC18" },
   { id: "x", nome: "X (Twitter)", cor: "#E7E9EA" },
+  { id: "fivem", nome: "FiveM", cor: "#F40552" },
   { id: "site", nome: "Site", cor: "#A1A1A7" },
   { id: "outro", nome: "Outro", cor: "#A1A1A7" },
 ] as const);
@@ -77,6 +80,7 @@ export const ORIGENS = op([
   { id: "indicacao", nome: "Indicação" },
   { id: "importacao", nome: "Importação" },
   { id: "painel_host", nome: "Painel da staff", dica: "Veio do painel hostgg.dev" },
+  { id: "lista_fivem", nome: "Lista do FiveM", dica: "Puxado da lista pública de servidores brasileiros do FiveM" },
 ] as const);
 export type Origem = (typeof ORIGENS)[number]["id"];
 
@@ -306,6 +310,7 @@ export function chaveDoLink(url: string): string | null {
   if ((m = u.match(/^twitch\.tv\/([a-z0-9_]+)$/))) return `twitch:${m[1]}`;
   if ((m = u.match(/^kick\.com\/([a-z0-9_-]+)$/))) return `kick:${m[1]}`;
   if ((m = u.match(/^discord\.(?:gg|com\/invite)\/([a-z0-9-]+)/))) return `discord:${m[1]}`;
+  if ((m = u.match(/^cfx\.re\/join\/([a-z0-9]+)/))) return `fivem:${m[1]}`;
   return null;
 }
 
@@ -331,5 +336,6 @@ export function plataformaDoLink(url: string): Plataforma {
   if (u.includes("twitch.tv")) return "twitch";
   if (u.includes("kick.com")) return "kick";
   if (u.includes("twitter.com") || /\/\/(www\.)?x\.com/.test(u)) return "x";
+  if (u.includes("cfx.re/join") || u.includes("servers.fivem.net")) return "fivem";
   return "site";
 }

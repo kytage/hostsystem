@@ -42,6 +42,8 @@ import { Route as AuthenticatedAreasIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAreasAreaRouteImport } from './routes/_authenticated/areas.$area'
 import { Route as AuthenticatedAvancadoIndexRouteImport } from './routes/_authenticated/avancado.index'
 import { Route as AuthenticatedAvancadoSplatRouteImport } from './routes/_authenticated/avancado.$'
+import { Route as AuthenticatedCaptacoesLeadsIndexRouteImport } from './routes/_authenticated/captacoes_.leads.index'
+import { Route as AuthenticatedCaptacoesLeadsSplatRouteImport } from './routes/_authenticated/captacoes_.leads.$'
 import { Route as ApiPublicWebhookLogsRouteImport } from './routes/api/public/webhook/logs'
 import { Route as ApiPublicWebhookLogsDiscordRouteImport } from './routes/api/public/webhook/logs-discord'
 import { Route as ApiPublicWebhookOnlineRouteImport } from './routes/api/public/webhook/online'
@@ -217,6 +219,18 @@ const AuthenticatedAvancadoSplatRoute =
     path: '/avancado/$',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCaptacoesLeadsIndexRoute =
+  AuthenticatedCaptacoesLeadsIndexRouteImport.update({
+    id: '/captacoes_/leads/',
+    path: '/captacoes/leads/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCaptacoesLeadsSplatRoute =
+  AuthenticatedCaptacoesLeadsSplatRouteImport.update({
+    id: '/captacoes_/leads/$',
+    path: '/captacoes/leads/$',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWebhookLogsRoute = ApiPublicWebhookLogsRouteImport.update({
   id: '/api/public/webhook/logs',
   path: '/api/public/webhook/logs',
@@ -272,10 +286,12 @@ export interface FileRoutesByFullPath {
   '/avancado/$': typeof AuthenticatedAvancadoSplatRoute
   '/areas/': typeof AuthenticatedAreasIndexRoute
   '/avancado/': typeof AuthenticatedAvancadoIndexRoute
+  '/captacoes/leads/$': typeof AuthenticatedCaptacoesLeadsSplatRoute
   '/api/public/webhook/logs': typeof ApiPublicWebhookLogsRoute
   '/api/public/webhook/logs-discord': typeof ApiPublicWebhookLogsDiscordRoute
   '/api/public/webhook/online': typeof ApiPublicWebhookOnlineRoute
   '/api/public/webhook/players': typeof ApiPublicWebhookPlayersRoute
+  '/captacoes/leads/': typeof AuthenticatedCaptacoesLeadsIndexRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -310,10 +326,12 @@ export interface FileRoutesByTo {
   '/avancado/$': typeof AuthenticatedAvancadoSplatRoute
   '/areas': typeof AuthenticatedAreasIndexRoute
   '/avancado': typeof AuthenticatedAvancadoIndexRoute
+  '/captacoes/leads/$': typeof AuthenticatedCaptacoesLeadsSplatRoute
   '/api/public/webhook/logs': typeof ApiPublicWebhookLogsRoute
   '/api/public/webhook/logs-discord': typeof ApiPublicWebhookLogsDiscordRoute
   '/api/public/webhook/online': typeof ApiPublicWebhookOnlineRoute
   '/api/public/webhook/players': typeof ApiPublicWebhookPlayersRoute
+  '/captacoes/leads': typeof AuthenticatedCaptacoesLeadsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -350,10 +368,12 @@ export interface FileRoutesById {
   '/_authenticated/avancado/$': typeof AuthenticatedAvancadoSplatRoute
   '/_authenticated/areas/': typeof AuthenticatedAreasIndexRoute
   '/_authenticated/avancado/': typeof AuthenticatedAvancadoIndexRoute
+  '/_authenticated/captacoes_/leads/$': typeof AuthenticatedCaptacoesLeadsSplatRoute
   '/api/public/webhook/logs': typeof ApiPublicWebhookLogsRoute
   '/api/public/webhook/logs-discord': typeof ApiPublicWebhookLogsDiscordRoute
   '/api/public/webhook/online': typeof ApiPublicWebhookOnlineRoute
   '/api/public/webhook/players': typeof ApiPublicWebhookPlayersRoute
+  '/_authenticated/captacoes_/leads/': typeof AuthenticatedCaptacoesLeadsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -390,10 +410,12 @@ export interface FileRouteTypes {
     | '/avancado/$'
     | '/areas/'
     | '/avancado/'
+    | '/captacoes/leads/$'
     | '/api/public/webhook/logs'
     | '/api/public/webhook/logs-discord'
     | '/api/public/webhook/online'
     | '/api/public/webhook/players'
+    | '/captacoes/leads/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -428,10 +450,12 @@ export interface FileRouteTypes {
     | '/avancado/$'
     | '/areas'
     | '/avancado'
+    | '/captacoes/leads/$'
     | '/api/public/webhook/logs'
     | '/api/public/webhook/logs-discord'
     | '/api/public/webhook/online'
     | '/api/public/webhook/players'
+    | '/captacoes/leads'
   id:
     | '__root__'
     | '/_authenticated'
@@ -467,10 +491,12 @@ export interface FileRouteTypes {
     | '/_authenticated/avancado/$'
     | '/_authenticated/areas/'
     | '/_authenticated/avancado/'
+    | '/_authenticated/captacoes_/leads/$'
     | '/api/public/webhook/logs'
     | '/api/public/webhook/logs-discord'
     | '/api/public/webhook/online'
     | '/api/public/webhook/players'
+    | '/_authenticated/captacoes_/leads/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -718,6 +744,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAvancadoSplatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/captacoes_/leads/': {
+      id: '/_authenticated/captacoes_/leads/'
+      path: '/captacoes/leads'
+      fullPath: '/captacoes/leads/'
+      preLoaderRoute: typeof AuthenticatedCaptacoesLeadsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/captacoes_/leads/$': {
+      id: '/_authenticated/captacoes_/leads/$'
+      path: '/captacoes/leads/$'
+      fullPath: '/captacoes/leads/$'
+      preLoaderRoute: typeof AuthenticatedCaptacoesLeadsSplatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/webhook/logs': {
       id: '/api/public/webhook/logs'
       path: '/api/public/webhook/logs'
@@ -778,6 +818,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAvancadoSplatRoute: typeof AuthenticatedAvancadoSplatRoute
   AuthenticatedAreasIndexRoute: typeof AuthenticatedAreasIndexRoute
   AuthenticatedAvancadoIndexRoute: typeof AuthenticatedAvancadoIndexRoute
+  AuthenticatedCaptacoesLeadsSplatRoute: typeof AuthenticatedCaptacoesLeadsSplatRoute
+  AuthenticatedCaptacoesLeadsIndexRoute: typeof AuthenticatedCaptacoesLeadsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -809,6 +851,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAvancadoSplatRoute: AuthenticatedAvancadoSplatRoute,
   AuthenticatedAreasIndexRoute: AuthenticatedAreasIndexRoute,
   AuthenticatedAvancadoIndexRoute: AuthenticatedAvancadoIndexRoute,
+  AuthenticatedCaptacoesLeadsSplatRoute: AuthenticatedCaptacoesLeadsSplatRoute,
+  AuthenticatedCaptacoesLeadsIndexRoute: AuthenticatedCaptacoesLeadsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

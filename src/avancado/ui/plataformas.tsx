@@ -1,5 +1,5 @@
 // Ícones das redes (desenho embutido, sem depender de biblioteca de marcas) e lista de links.
-import { Globe, Link2 } from "lucide-react";
+import { Gamepad2, Globe, Link2 } from "lucide-react";
 import { PLATAFORMAS, nomeDe } from "@/avancado/shared/dominio";
 import type { LinkDoLead } from "@/avancado/shared/tipos";
 
@@ -19,7 +19,10 @@ const DESENHOS: Record<string, string> = {
 
 export function IconePlataforma({ plataforma, tamanho = 14 }: { plataforma: string; tamanho?: number }) {
   const d = DESENHOS[plataforma];
-  if (!d) return plataforma === "site" ? <Globe size={tamanho} strokeWidth={1.75} /> : <Link2 size={tamanho} strokeWidth={1.75} />;
+  if (!d) {
+    if (plataforma === "fivem") return <Gamepad2 size={tamanho} strokeWidth={1.75} />;
+    return plataforma === "site" ? <Globe size={tamanho} strokeWidth={1.75} /> : <Link2 size={tamanho} strokeWidth={1.75} />;
+  }
   return (
     <svg viewBox="0 0 24 24" width={tamanho} height={tamanho} fill="currentColor" aria-hidden>
       <path d={d} />

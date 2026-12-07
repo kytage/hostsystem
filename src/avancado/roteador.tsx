@@ -6,14 +6,26 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 export const BASE = "/avancado";
+/** A Captação também abre dentro de Captações: /captacoes/leads/funil = /captacao/funil. */
+export const BASE_CAPTACAO = "/captacoes/leads";
 
-/** "/captacao/funil?x=1" → "/avancado/captacao/funil?x=1" */
-export const noSite = (para: string) => (para === "/" || para === "" ? BASE : `${BASE}${para.startsWith("/") ? para : `/${para}`}`);
+const naCaptacoes = () => typeof window !== "undefined" && window.location.pathname.startsWith(BASE_CAPTACAO);
+
+/** "/captacao/funil?x=1" → "/avancado/captacao/funil?x=1" (ou "/captacoes/leads/funil?x=1" dentro de Captações) */
+export const noSite = (para: string) => {
+  const caminho = para === "" ? "/" : para.startsWith("/") ? para : `/${para}`;
+  if (naCaptacoes() && /^\/captacao(?=$|[/?])/.test(caminho)) return `${BASE_CAPTACAO}${caminho.slice("/captacao".length)}`;
+  return caminho === "/" ? BASE : `${BASE}${caminho}`;
+};
 
 /** Endereço atual sem o /avancado: pathname "/captacao/funil" e search "?x=1". */
 export function useLocation() {
   const local = useRouterState({ select: (s) => s.location });
-  const resto = local.pathname.startsWith(BASE) ? local.pathname.slice(BASE.length) : local.pathname;
+  const resto = local.pathname.startsWith(BASE_CAPTACAO)
+    ? `/captacao${local.pathname.slice(BASE_CAPTACAO.length)}`
+    : local.pathname.startsWith(BASE)
+      ? local.pathname.slice(BASE.length)
+      : local.pathname;
   const pathname = resto === "" ? "/" : resto.replace(/\/+$/, "") || "/";
   const search = local.searchStr ?? "";
   return { pathname, search };

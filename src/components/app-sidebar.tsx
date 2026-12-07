@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import {
   ClipboardCheck,
   Home,
-  Gauge,
   GraduationCap,
   ShieldCheck,
   Skull,
@@ -35,7 +34,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { podeVerAvancado } from "@/components/avancado/pagina-avancado";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { DEFAULT_AVATAR_URL } from "@/lib/avatar";
@@ -125,8 +123,7 @@ const ops: NavEntry[] = [{ title: "UPDATE", icon: Rocket, url: "/update" }];
 /** Registros: controle administrativo dos comandos da staff. Manager+ (src/lib/registros.ts). */
 const registros: NavEntry = { title: "Registros", icon: ClipboardCheck, url: "/registros" };
 
-/** HOST AVANÇADO: captação, conteúdo, tarefas e radar do fundador. Só Founder e CEO (o banco também barra). */
-const avancado: NavEntry = { title: "HOST AVANÇADO", icon: Gauge, url: "/avancado" };
+// HOST AVANÇADO saiu do menu (a Captação foi para Captações → Leads); /avancado continua no ar.
 
 /** Grupos do menu, na ordem em que aparecem. Item que não estiver aqui cai em "Outros". */
 export const GRUPOS: { nome: string; itens: string[] }[] = [
@@ -141,8 +138,6 @@ export const GRUPOS: { nome: string; itens: string[] }[] = [
     itens: ["Equipe", "Registros", "Marketing", "Área Manager", "Financeiro"],
   },
   { nome: "Sistema", itens: ["UPDATE", "Usuários", "Registro de autoria"] },
-  // por último, na parte de baixo da barra
-  { nome: "Fundadores", itens: ["HOST AVANÇADO"] },
   // Desenvolvimento fica no pé da barra, em vermelho
   { nome: "Desenvolvimento", itens: ["Desenvolvimento"] },
 ];
@@ -151,7 +146,8 @@ export const grupoDe = (titulo: string) =>
 export const ehAtual = (item: NavEntry, pathname: string) =>
   pathname === item.url ||
   (item.url === "/areas" && pathname.startsWith("/areas/")) ||
-  (item.url === "/avancado" && pathname.startsWith("/avancado/"));
+  (item.url === "/avancado" && pathname.startsWith("/avancado/")) ||
+  (item.url === "/captacoes" && pathname.startsWith("/captacoes/"));
 
 /** O que o usuário pode abrir no menu e quem ele é. */
 export function useMenu() {
@@ -192,7 +188,6 @@ export function useMenu() {
     ...(canAccessCombined(role, myAreas, "usuarios", perms, areaPerms, userPerms)
       ? [{ title: "Usuários", icon: Users, url: "/usuarios" } satisfies NavEntry]
       : []),
-    ...(podeVerAvancado(role) ? [avancado] : []),
   ];
   return {
     role,
