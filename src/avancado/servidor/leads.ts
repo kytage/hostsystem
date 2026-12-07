@@ -6,8 +6,11 @@ import {
   LEAD_TIPOS,
   ORIGENS,
   PLATAFORMAS,
+  PESO_TEMPERATURA,
   PRIORIDADES,
   chavesDoLead,
+  temperaturaAtual,
+  temperaturaDoTexto,
   nomeDe,
   normalizarNome,
   plataformaDoLink,
@@ -154,6 +157,8 @@ function filtroDeLead(q: any = {}) {
   emLista("tipo", q.tipo);
   emLista("plataforma", q.plataforma);
   emLista("origem", q.origem);
+  const temps = listaDe(q.temperatura);
+  if (temps.length) testes.push((l) => temps.includes(temperaturaAtual(l) || "sem"));
   const triagem = q.triagem ?? "aprovado";
   if (triagem !== "todos") emLista("triagem", triagem);
   const demo = q.demo ?? "0";
@@ -180,6 +185,7 @@ const ORDENS: Record<string, Parameters<typeof ordenar>[1] | undefined> = {
   followup: [["proximo_followup", "asc", "ultimo"]],
   ordem: [["ordem", "asc"]],
   alcance: [[(l) => l.alcance ?? -1, "desc"]],
+  temperatura: [[(l) => PESO_TEMPERATURA[temperaturaAtual(l)] ?? 3, "asc"], ["sinal_em", "desc", "ultimo"], [(l) => PESO_PRIORIDADE[l.prioridade] ?? 2, "asc"]],
 };
 
 export async function listarLeads(db: Banco, q: any = {}) {
@@ -225,7 +231,7 @@ const CAMPOS_CSV = [
   "nome", "tipo", "plataforma", "links", "cidade_atual", "cidade_confianca", "lider", "contato_publico",
   "tamanho", "tamanho_texto", "alcance", "alcance_texto", "estilo", "indicio", "indicio_confianca", "motivo_host",
   "prioridade", "origem", "etapa", "proximo_passo", "ultimo_contato", "proximo_followup", "responsavel",
-  "observacoes", "tags", "descricao",
+  "observacoes", "tags", "descricao", "temperatura", "temperatura_motivo", "sinal_em",
 ];
 
 function linhaCsvParaEntrada(obj: Record<string, string>) {
@@ -275,6 +281,14 @@ export async function importarLeads(
       }
       chaves.forEach((c) => chavesDoArquivo.set(c, nome));
       const entrada: Linha = { ...item, links };
+      // sem temperatura informada: sugere pelo texto do sinal (ex.: "procurando cidade" = quente)
+      if (!entrada.temperatura) {
+        const t = temperaturaDoTexto(String(entrada.indicio ?? ""));
+        if (t) {
+          entrada.temperatura = t;
+          if (!entrada.temperatura_motivo) entrada.temperatura_motivo = String(entrada.indicio).slice(0, 300);
+        }
+      }
       if (origem && !item.origem) entrada.origem = origem;
       if (triagem && !item.triagem) entrada.triagem = triagem;
       if (simular) {

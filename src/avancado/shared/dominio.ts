@@ -73,6 +73,61 @@ export const PRIORIDADES = op([
 ] as const);
 export type Prioridade = (typeof PRIORIDADES)[number]["id"];
 
+/**
+ * Temperatura: o quanto a organização está "no ponto" para conversar agora.
+ * Quente = postou que procura cidade / está de mudança / saiu da cidade (sinal recente).
+ * Morna = recrutando, insatisfeita, cidade fechando ou wipe, ou sinal quente já antigo.
+ * Fria = ativa, sem sinal de mudança. Vazio = ainda não avaliada.
+ */
+export const TEMPERATURAS = op([
+  { id: "quente", nome: "Quente", cor: "#FF5A1F", dica: "Sinal recente de que procura cidade ou está de mudança" },
+  { id: "morna", nome: "Morna", cor: "#E8B339", dica: "Recrutando, insatisfeita, cidade em crise ou sinal quente antigo" },
+  { id: "fria", nome: "Fria", cor: "#5B8DEF", dica: "Ativa, sem sinal de mudança" },
+] as const);
+export type Temperatura = (typeof TEMPERATURAS)[number]["id"];
+
+/** Quantos dias um sinal continua valendo antes de esfriar um grau. */
+export const DIAS_QUENTE = 21;
+export const DIAS_MORNA = 60;
+
+const SINAL_QUENTE =
+  /procur\w*\s+(?:uma\s+|nova\s+|de\s+)?(?:cidade|casa|city|server|servidor)|em\s+busca\s+de\s+(?:uma\s+|nova\s+)?(?:cidade|casa)|sem\s+cidade|sem\s+casa|(?:mudamos|mudando|mudança|mudanca|vamos\s+mudar)\s+de\s+cidade|nova\s+cidade|nova\s+casa|sa[ií]mos\s+d[aoe]|saindo\s+d[aoe]\s+cidade|deixamos\s+a\s+cidade|abert[oa]s?\s+a\s+propostas?|aceitamos\s+propostas?|ouvindo\s+propostas?|fechamos\s+com\s+a|disponíveis?\s+para\s+cidade/i;
+const SINAL_MORNO =
+  /recrut|vagas?\s+abert|recrutamento|sele[cç][aã]o\s+aberta|procuramos\s+membros|insatisf|cidade\s+(?:fechou|fechando|acabou|morreu|morta|vazia)|vai\s+fechar|wipe|reset|pausad[ao]/i;
+
+/** Temperatura sugerida pelo texto do sinal (o que a organização postou). */
+export function temperaturaDoTexto(texto: string): Temperatura | "" {
+  if (!texto.trim()) return "";
+  if (SINAL_QUENTE.test(texto)) return "quente";
+  if (SINAL_MORNO.test(texto)) return "morna";
+  return "";
+}
+
+/** Dias desde a data do sinal ("AAAA-MM-DD"); null se não houver data. */
+export function diasDoSinal(sinalEm: string | null | undefined, base = new Date()): number | null {
+  if (!sinalEm) return null;
+  const [a, m, d] = sinalEm.slice(0, 10).split("-").map(Number);
+  if (!a || !m || !d) return null;
+  const hojeUtc = Date.UTC(base.getFullYear(), base.getMonth(), base.getDate());
+  return Math.max(0, Math.round((hojeUtc - Date.UTC(a, m - 1, d)) / 86_400_000));
+}
+
+/**
+ * Temperatura de hoje: a gravada, esfriando com o tempo.
+ * Quente vira morna depois de DIAS_QUENTE dias sem sinal novo; morna vira fria depois de DIAS_MORNA.
+ */
+export function temperaturaAtual(l: { temperatura?: string | null; sinal_em?: string | null }, base = new Date()): Temperatura | "" {
+  const t = (l.temperatura ?? "") as Temperatura | "";
+  if (!t || t === "fria") return t;
+  const dias = diasDoSinal(l.sinal_em, base);
+  if (dias === null) return t;
+  if (t === "quente") return dias <= DIAS_QUENTE ? "quente" : dias <= DIAS_MORNA ? "morna" : "fria";
+  return dias <= DIAS_MORNA ? "morna" : "fria";
+}
+
+/** Para ordenar: quente primeiro. */
+export const PESO_TEMPERATURA: Record<string, number> = { quente: 0, morna: 1, fria: 2, "": 3 };
+
 export const ORIGENS = op([
   { id: "pesquisa_inicial", nome: "Pesquisa inicial", dica: "Pesquisa feita na criação do painel" },
   { id: "radar_diario", nome: "Radar diário", dica: "Achado pela pesquisa automática" },

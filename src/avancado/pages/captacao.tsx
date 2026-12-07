@@ -3,15 +3,16 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "@/avancado/roteador";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Check, Download, FileUp, Inbox, Plus, Timer, TrendingUp, Upload, Users, X } from "lucide-react";
-import { ETAPAS, LEAD_TIPOS, ORIGENS, PLATAFORMAS, PRIORIDADES, corDe, nomeDe, type EtapaId } from "@/avancado/shared/dominio";
+import { ETAPAS, LEAD_TIPOS, ORIGENS, PLATAFORMAS, PRIORIDADES, TEMPERATURAS, corDe, nomeDe, temperaturaAtual, type EtapaId, type Temperatura } from "@/avancado/shared/dominio";
 import type { Lead, ResultadoImportacao } from "@/avancado/shared/tipos";
 import { baixarArquivo, consulta, mensagemDe } from "@/avancado/lib/api";
 import { Banco } from "@/avancado/servidor/banco";
 import { exportarLeads } from "@/avancado/servidor/leads";
 import { useAlterarLead, useExcluirLead, useImportarLeads, useIndicadoresCaptacao, useLeads } from "@/avancado/lib/consultas";
-import { diasAte, formatarData, numeroCurto, prazoRelativo, relativo } from "@/avancado/lib/datas";
+import { diasAte, formatarData, hoje, numeroCurto, prazoRelativo, relativo } from "@/avancado/lib/datas";
 import { abrirLead } from "@/avancado/lib/gavetas";
-import { PuxarLeadsFivem } from "@/avancado/features/puxar-fivem";
+import { PesquisaAutomatica } from "@/avancado/features/pesquisa-automatica";
+import { EtiquetaTemperatura } from "@/avancado/ui/temperatura";
 import { AreaTexto, Botao, CampoBusca, Carregando, Cartao, Demo, ErroDeCarga, Etiqueta, EtiquetaConfianca, EtiquetaDe, Indice, Indices, Pagina, Segmentos, Selecao, Vazio, aviso, cn, useAtrasado } from "@/avancado/ui/kit";
 import { LinksDeRede } from "@/avancado/ui/plataformas";
 import { Quadro } from "@/avancado/ui/quadro";
@@ -24,7 +25,9 @@ const FOLLOWUPS = [
   { id: "semana", nome: "Acompanhar em 7 dias" },
   { id: "sem", nome: "Sem data de acompanhamento" },
 ];
+const FILTRO_TEMPERATURA = [...TEMPERATURAS, { id: "sem", nome: "Sem avaliação" }];
 const ORDENS = [
+  { id: "temperatura", nome: "Mais quentes primeiro" },
   { id: "prioridade", nome: "Por prioridade" },
   { id: "atualizado", nome: "Alteradas por último" },
   { id: "nome", nome: "Por nome" },
@@ -75,7 +78,8 @@ function Lista() {
     plataforma: p.get("plataforma") ?? "",
     origem: p.get("origem") ?? "",
     followup: p.get("followup") ?? "",
-    ordenar: p.get("ordenar") ?? "prioridade",
+    temperatura: p.get("temperatura") ?? "",
+    ordenar: p.get("ordenar") ?? "temperatura",
     demo: p.get("demo") ?? "0",
   };
   const { data: leads, isLoading, error } = useLeads(filtros);
@@ -91,6 +95,7 @@ function Lista() {
     ["tipo", nomeDe(LEAD_TIPOS, filtros.tipo)],
     ["plataforma", nomeDe(PLATAFORMAS, filtros.plataforma)],
     ["origem", nomeDe(ORIGENS, filtros.origem)],
+    ["temperatura", filtros.temperatura ? `Temperatura: ${nomeDe(FILTRO_TEMPERATURA, filtros.temperatura).toLowerCase()}` : ""],
     ["followup", FOLLOWUPS.find((f) => f.id === filtros.followup)?.nome ?? ""],
     ["demo", filtros.demo === "todos" ? "Incluindo demonstração" : ""],
   ].filter(([, rotulo]) => rotulo) as Array<[string, string]>;
@@ -140,7 +145,8 @@ function Lista() {
           Exportar
         </Botao>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <Selecao className="solto" aria-label="Temperatura" opcoes={FILTRO_TEMPERATURA} vazio="Toda temperatura" value={filtros.temperatura} onChange={(e) => mudar("temperatura", e.target.value)} />
         <Selecao className="solto" aria-label="Etapa" opcoes={ETAPAS} vazio="Todas as etapas" value={filtros.etapa} onChange={(e) => mudar("etapa", e.target.value)} />
         <Selecao className="solto" aria-label="Prioridade" opcoes={PRIORIDADES} vazio="Toda prioridade" value={filtros.prioridade} onChange={(e) => mudar("prioridade", e.target.value)} />
         <Selecao className="solto" aria-label="Tipo" opcoes={LEAD_TIPOS} vazio="Todos os tipos" value={filtros.tipo} onChange={(e) => mudar("tipo", e.target.value)} />
@@ -174,6 +180,15 @@ function Lista() {
           </div>
           <div className="w-[190px]">
             <Selecao aria-label="Mudar prioridade" opcoes={PRIORIDADES} vazio="Mudar prioridade para…" value="" onChange={(e) => e.target.value && void emLote({ prioridade: e.target.value as Lead["prioridade"] })} />
+          </div>
+          <div className="w-[200px]">
+            <Selecao
+              aria-label="Mudar temperatura"
+              opcoes={TEMPERATURAS}
+              vazio="Mudar temperatura para…"
+              value=""
+              onChange={(e) => e.target.value && void emLote({ temperatura: e.target.value as Temperatura, sinal_em: hoje() })}
+            />
           </div>
           <Botao pequeno variante="perigo" onClick={() => void emLote("excluir")}>
             Excluir
@@ -232,8 +247,10 @@ function Lista() {
                         <span className="flex items-center gap-2">
                           <i className="ponto" style={{ "--cor": corDe(PRIORIDADES, l.prioridade) } as CSSProperties} title={`Prioridade ${nomeDe(PRIORIDADES, l.prioridade).toLowerCase()}`} />
                           <span className="min-w-0">
-                            <span className="block truncate font-medium">
-                              {l.nome} {l.demo && <Demo />}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate font-medium">{l.nome}</span>
+                              <EtiquetaTemperatura l={l} pequena />
+                              {l.demo && <Demo />}
                             </span>
                             <span className="block truncate text-[11.5px] text-tx-3">
                               {nomeDe(LEAD_TIPOS, l.tipo)}
@@ -278,6 +295,7 @@ function Lista() {
                   <span className="flex items-center gap-2">
                     <i className="ponto" style={{ "--cor": corDe(PRIORIDADES, l.prioridade) } as CSSProperties} />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{l.nome}</span>
+                    <EtiquetaTemperatura l={l} pequena />
                     <EtiquetaDe lista={ETAPAS} id={l.etapa} />
                   </span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-tx-2">
@@ -411,7 +429,7 @@ function Funil() {
   const [prioridade, setPrioridade] = useState("");
   const [tipo, setTipo] = useState("");
   const termo = useAtrasado(busca);
-  const { data: leads, isLoading, error } = useLeads({ busca: termo, prioridade, tipo, ordenar: "prioridade" });
+  const { data: leads, isLoading, error } = useLeads({ busca: termo, prioridade, tipo, ordenar: "temperatura" });
   const alterar = useAlterarLead();
   const [perdendo, setPerdendo] = useState<Lead | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -458,6 +476,7 @@ function Funil() {
                   <i className="ponto mt-[5px]" style={{ "--cor": corDe(PRIORIDADES, l.prioridade) } as CSSProperties} />
                   <span className="min-w-0 break-words">{l.nome}</span>
                 </p>
+                <EtiquetaTemperatura l={l} pequena className="w-fit" />
                 {l.cidade_atual && <p className="truncate text-[11.5px] text-tx-3">{l.cidade_atual}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <LinksDeRede links={l.links} maximo={3} />
@@ -504,14 +523,25 @@ function Funil() {
 /* ================= TRIAGEM ================= */
 
 function Triagem() {
-  const { data: leads, isLoading, error } = useLeads({ triagem: "pendente", ordenar: "prioridade" });
+  const { data: leads, isLoading, error } = useLeads({ triagem: "pendente", ordenar: "temperatura" });
   const alterar = useAlterarLead();
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [busca, setBusca] = useState("");
+  const [temp, setTemp] = useState<"" | Temperatura>("");
+  const contagem = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const l of leads ?? []) {
+      const t = temperaturaAtual(l);
+      if (t) c[t] = (c[t] ?? 0) + 1;
+    }
+    return c;
+  }, [leads]);
   const visiveis = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    return (leads ?? []).filter((l) => !t || `${l.nome} ${l.cidade_atual} ${l.indicio} ${l.descricao}`.toLowerCase().includes(t));
-  }, [leads, busca]);
+    return (leads ?? []).filter(
+      (l) => (!temp || temperaturaAtual(l) === temp) && (!t || `${l.nome} ${l.cidade_atual} ${l.indicio} ${l.descricao} ${l.temperatura_motivo}`.toLowerCase().includes(t)),
+    );
+  }, [leads, busca, temp]);
   const decidir = async (ids: string[], aprovar: boolean, etapa: EtapaId = "descoberta") => {
     try {
       for (const id of ids) await alterar.mutateAsync({ id, dados: aprovar ? { triagem: "aprovado", etapa } : { triagem: "descartado" } });
@@ -543,6 +573,16 @@ function Triagem() {
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar nos achados" className="min-w-[200px] flex-1" />
+        <div className="segmentos" role="group" aria-label="Filtrar por temperatura">
+          <button type="button" aria-pressed={temp === ""} onClick={() => setTemp("")}>
+            Todas
+          </button>
+          {TEMPERATURAS.map((t) => (
+            <button key={t.id} type="button" aria-pressed={temp === t.id} onClick={() => setTemp(temp === t.id ? "" : t.id)} title={t.dica}>
+              {t.nome} {contagem[t.id] ? `(${contagem[t.id]})` : ""}
+            </button>
+          ))}
+        </div>
         <Botao pequeno onClick={() => setSelecionados(selecionados.size === visiveis.length ? new Set() : new Set(visiveis.map((l) => l.id)))}>
           {selecionados.size === visiveis.length && visiveis.length > 0 ? "Desmarcar todos" : "Selecionar todos"}
         </Botao>
@@ -577,9 +617,18 @@ function Triagem() {
                   {l.alcance !== null && <span>· {numeroCurto(l.alcance)} seguidores</span>}
                 </p>
               </div>
-              <EtiquetaDe lista={PRIORIDADES} id={l.prioridade} />
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <EtiquetaTemperatura l={l} />
+                <EtiquetaDe lista={PRIORIDADES} id={l.prioridade} />
+              </span>
             </header>
             {l.descricao && <p className="text-[13px] text-tx-2">{l.descricao}</p>}
+            {l.temperatura_motivo && l.temperatura_motivo !== l.indicio && (
+              <p className="veu px-3 py-2 text-[12.5px]">
+                <span className="font-medium">Sinal:</span> {l.temperatura_motivo}
+                {l.sinal_em && <span className="text-tx-3"> · {formatarData(l.sinal_em)}</span>}
+              </p>
+            )}
             {l.indicio && (
               <p className="veu px-3 py-2 text-[12.5px]">
                 <span className="font-medium">Indício:</span> {l.indicio} <EtiquetaConfianca valor={l.indicio_confianca} />
@@ -720,7 +769,7 @@ export default function Captacao() {
       sobretitulo="Captação"
       titulo="Tropas, organizações e jogadores"
       descricao="Da descoberta até a entrada na cidade. Cada informação mostra se é fato, estimativa ou hipótese."
-      acoes={<PuxarLeadsFivem />}
+      acoes={<PesquisaAutomatica />}
     >
       <Segmentos
         rotulo="Áreas da captação"

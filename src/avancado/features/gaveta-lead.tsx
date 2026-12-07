@@ -11,14 +11,19 @@ import {
   LEAD_TIPOS,
   ORIGENS,
   PLATAFORMAS,
+  DIAS_MORNA,
+  DIAS_QUENTE,
   PRIORIDADES,
+  TEMPERATURAS,
   nomeDe,
   plataformaDoLink,
+  temperaturaAtual,
 } from "@/avancado/shared/dominio";
 import type { Duplicado, LeadCompleto, LeadEntrada, LinkDoLead } from "@/avancado/shared/tipos";
 import { ErroApi, mensagemDe } from "@/avancado/lib/api";
 import { useAlterarLead, useConfig, useCriarLead, useExcluirLead, useFilhaDoLead, useLead, useLeads, useMesclarLead, useModelos, verDuplicados } from "@/avancado/lib/consultas";
 import { formatarData, formatarMomento, hoje } from "@/avancado/lib/datas";
+import { EtiquetaTemperatura } from "@/avancado/ui/temperatura";
 import { abrirLead } from "@/avancado/lib/gavetas";
 import { AreaTexto, Botao, BotaoCopiar, BotaoIcone, Campo, CampoBusca, Carregando, Demo, ErroDeCarga, Etiqueta, EtiquetaConfianca, EtiquetaDe, Rotulo, Segmentos, Selecao, Vazio, aviso, useAtrasado } from "@/avancado/ui/kit";
 import { IconePlataforma, arroba } from "@/avancado/ui/plataformas";
@@ -29,14 +34,14 @@ const CAMPOS_EDITAVEIS = [
   "tipo", "nome", "descricao", "plataforma", "links", "cidade_atual", "cidade_confianca", "lider", "contato_publico",
   "tamanho", "tamanho_texto", "tamanho_confianca", "alcance", "alcance_texto", "estilo", "indicio", "indicio_confianca",
   "motivo_host", "prioridade", "origem", "etapa", "triagem", "proximo_passo", "ultimo_contato", "proximo_followup",
-  "responsavel", "observacoes", "tags", "motivo_perda",
+  "responsavel", "observacoes", "tags", "motivo_perda", "temperatura", "temperatura_motivo", "sinal_em",
 ] as const;
 
 const VAZIO: LeadEntrada = {
   tipo: "organizacao", nome: "", descricao: "", plataforma: "", links: [], cidade_atual: "", cidade_confianca: "desconhecida", lider: "", contato_publico: "",
   tamanho: null, tamanho_texto: "", tamanho_confianca: "desconhecida", alcance: null, alcance_texto: "", estilo: "desconhecido", indicio: "", indicio_confianca: "desconhecida",
   motivo_host: "", prioridade: "media", origem: "manual", etapa: "descoberta", triagem: "aprovado", proximo_passo: "", ultimo_contato: null, proximo_followup: null,
-  responsavel: "", observacoes: "", tags: [], motivo_perda: "",
+  responsavel: "", observacoes: "", tags: [], motivo_perda: "", temperatura: "", temperatura_motivo: "", sinal_em: null,
 };
 
 function soEditaveis(l: LeadEntrada): LeadEntrada {
@@ -135,6 +140,7 @@ export function GavetaLead({ id, inicial, aoFechar }: { id: string; inicial?: Pa
           {novo ? "Nova oportunidade" : nomeDe(LEAD_TIPOS, r.tipo)}
           {lead?.demo && <Demo />}
           {lead && lead.triagem === "pendente" && <Etiqueta cor="#E8B339">Para olhar</Etiqueta>}
+          {lead && <EtiquetaTemperatura l={lead} pequena />}
         </>
       }
       titulo={r.nome?.trim() || (novo ? "Sem nome" : "…")}
@@ -278,6 +284,25 @@ function Resumo({ r, mudar, lead }: { r: LeadEntrada; mudar: <K extends keyof Le
         <Campo rotulo="Contato público" value={r.contato_publico ?? ""} onChange={(e) => mudar("contato_publico", e.target.value)} placeholder="Ex.: DM no Instagram, Discord da bio" />
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)_150px]">
+        <Selecao
+          rotulo="Temperatura"
+          opcoes={TEMPERATURAS}
+          vazio="Não avaliada"
+          value={r.temperatura ?? ""}
+          onChange={(e) => {
+            mudar("temperatura", e.target.value as LeadEntrada["temperatura"]);
+            if (e.target.value && !r.sinal_em) mudar("sinal_em", hoje());
+          }}
+        />
+        <Campo rotulo="Sinal (o que postaram)" value={r.temperatura_motivo ?? ""} onChange={(e) => mudar("temperatura_motivo", e.target.value)} placeholder="Ex.: 'procuro cidade' nos destaques do Instagram" />
+        <Campo rotulo="Data do sinal" type="date" value={r.sinal_em ?? ""} onChange={(e) => mudar("sinal_em", e.target.value || null)} />
+      </div>
+      {r.temperatura && temperaturaAtual(r) !== r.temperatura && (
+        <p className="text-[12px] text-tx-3">
+          Hoje ela aparece como <b>{nomeDe(TEMPERATURAS, temperaturaAtual(r))}</b>: o sinal tem mais de {r.temperatura === "quente" ? DIAS_QUENTE : DIAS_MORNA} dias e foi esfriando. Atualize a data quando houver sinal novo.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
         <AreaTexto rotulo="Indício de que procura cidade nova" linhas={2} value={r.indicio ?? ""} onChange={(e) => mudar("indicio", e.target.value)} placeholder="O que foi visto e onde" />
         <Selecao rotulo="Certeza do indício" opcoes={CONFIANCAS} value={r.indicio_confianca} onChange={(e) => mudar("indicio_confianca", e.target.value as LeadEntrada["indicio_confianca"])} />

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { criarBancoFalso } from "./banco-falso";
 import { ErroHttp, hoje, somarDias, usarClienteDeTeste } from "./banco";
 import { atender } from "./rotas";
+import { temperaturaAtual, temperaturaDoTexto } from "@/avancado/shared/dominio";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const get = (c: string) => atender("GET", c) as Promise<any>;
@@ -102,4 +103,43 @@ test("visão geral conta o que está aberto e endereço desconhecido dá 404", a
   assert.equal(p.captacao.para_triagem, 1);
   assert.equal(p.tarefas.atrasadas, 1);
   await assert.rejects(() => get("/nao-existe"), (e: unknown) => e instanceof ErroHttp && e.status === 404);
+});
+
+/* ---------------- temperatura ---------------- */
+
+test("temperatura: o texto do sinal decide quente / morna", () => {
+  assert.equal(temperaturaDoTexto("Destaque no Instagram: PROCURO CIDADE, chama na DM"), "quente");
+  assert.equal(temperaturaDoTexto("saímos da Complexo, procurando nova casa"), "quente");
+  assert.equal(temperaturaDoTexto("estamos abertos a propostas de cidade"), "quente");
+  assert.equal(temperaturaDoTexto("recrutamento aberto para a fac"), "morna");
+  assert.equal(temperaturaDoTexto("a cidade fechou ontem"), "morna");
+  assert.equal(temperaturaDoTexto("vídeo de ação na favela"), "");
+});
+
+test("temperatura: esfria com o tempo sem sinal novo", () => {
+  const base = new Date(2026, 11, 6);
+  assert.equal(temperaturaAtual({ temperatura: "quente", sinal_em: "2026-12-01" }, base), "quente");
+  assert.equal(temperaturaAtual({ temperatura: "quente", sinal_em: "2026-11-01" }, base), "morna");
+  assert.equal(temperaturaAtual({ temperatura: "quente", sinal_em: "2026-08-01" }, base), "fria");
+  assert.equal(temperaturaAtual({ temperatura: "morna", sinal_em: "2026-11-20" }, base), "morna");
+  assert.equal(temperaturaAtual({ temperatura: "quente", sinal_em: null }, base), "quente");
+  assert.equal(temperaturaAtual({ temperatura: "", sinal_em: null }, base), "");
+});
+
+test("importação: sinal 'procurando cidade' já entra quente e a lista ordena quentes primeiro", async () => {
+  await post("/leads/importar", {
+    formato: "json",
+    simular: false,
+    triagem: "pendente",
+    conteudo: [
+      { nome: "Org Fria", links: ["https://www.instagram.com/orgfria/"] },
+      { nome: "Org Quente", indicio: "postou 'procurando cidade' no TikTok", sinal_em: hoje(), links: ["https://www.tiktok.com/@orgquente"] },
+    ],
+  });
+  const lista = await get("/leads?triagem=pendente&ordenar=temperatura");
+  const itens = lista.itens ?? lista;
+  assert.equal(itens[0].nome, "Org Quente");
+  assert.equal(itens[0].temperatura, "quente");
+  const quentes = await get("/leads?triagem=pendente&temperatura=quente");
+  assert.equal((quentes.itens ?? quentes).length, 1);
 });

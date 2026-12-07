@@ -18,6 +18,7 @@ import {
   ORIGENS,
   PILARES,
   PLATAFORMAS,
+  TEMPERATURAS,
   PRIORIDADES,
   RECORRENCIAS,
   TAREFA_PRIORIDADES,
@@ -57,6 +58,8 @@ export const TABELAS: Record<string, DefTabela> = {
       proximo_passo: "t", ultimo_contato: "t?", proximo_followup: "t?",
       responsavel: "t", observacoes: "t", tags: "ja", alertas: "ja", motivo_perda: "t",
       demo: "b", ordem: "n",
+      // temperatura: quente/morna/fria, por quê, e a data do sinal (AAAA-MM-DD)
+      temperatura: "t", temperatura_motivo: "t", sinal_em: "t?",
       // técnicas (não saem na API)
       nome_norm: "t", chaves: "ja",
     },
@@ -70,8 +73,9 @@ export const TABELAS: Record<string, DefTabela> = {
       tipo: ids(LEAD_TIPOS), plataforma: ouVazio(PLATAFORMAS), cidade_confianca: ids(CONFIANCAS),
       tamanho_confianca: ids(CONFIANCAS), indicio_confianca: ids(CONFIANCAS), estilo: ids(ESTILOS),
       prioridade: ids(PRIORIDADES), origem: ids(ORIGENS), etapa: ids(ETAPAS), triagem: ids(TRIAGENS),
+      temperatura: ouVazio(TEMPERATURAS),
     },
-    datas: ["ultimo_contato", "proximo_followup"],
+    datas: ["ultimo_contato", "proximo_followup", "sinal_em"],
     obrigatorias: ["nome"],
     indices: ["etapa", "triagem", "proximo_followup", "nome_norm"],
   },

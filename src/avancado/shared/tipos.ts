@@ -10,6 +10,7 @@ import type {
   AutomacaoTipo,
   Canal,
   Confianca,
+  Temperatura,
   ConteudoFormato,
   ConteudoStatus,
   Estilo,
@@ -66,6 +67,12 @@ export interface Lead {
   /** indício de que procura cidade nova / recruta / está insatisfeita */
   indicio: string;
   indicio_confianca: Confianca;
+  /** quente / morna / fria (vazio = não avaliada); esfria com o tempo, veja temperaturaAtual */
+  temperatura: Temperatura | "";
+  /** o sinal que deu essa temperatura, ex.: "postou 'procuro cidade' nos destaques" */
+  temperatura_motivo: string;
+  /** data do sinal, "AAAA-MM-DD" */
+  sinal_em: string | null;
   /** por que a HOST pode interessar (hipótese de abordagem) */
   motivo_host: string;
   prioridade: Prioridade;
